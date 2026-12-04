@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Langonacord</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#313338;color:#dbdee1;height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}
+.servers{width:70px;background:#1e1f22;display:flex;align-items:center;flex-direction:column;padding:12px 0;gap:12px}
+.server{width:46px;height:46px;border-radius:50%;background:#313338;display:grid;place-items:center;font-weight:bold;font-size:19px;cursor:pointer;transition:.2s}
+.server:hover,.server.active{background:#5865f2;border-radius:15px}
+.sidebar{width:245px;background:#2b2d31;display:flex;flex-direction:column}
+.server-title{padding:22px 16px;font-weight:bold;border-bottom:1px solid #202127}
+.channels{padding:18px 10px;flex:1}
+.category{color:#949ba4;font-size:12px;font-weight:bold;margin:12px 5px}
+.channel{padding:9px 10px;border-radius:5px;color:#949ba4;cursor:pointer;margin-bottom:3px}
+.channel:hover,.channel.active{background:#404249;color:white}
+.profile{padding:13px;background:#232428;display:flex;align-items:center;gap:10px}
+.avatar{width:35px;height:35px;border-radius:50%;background:#5865f2;display:grid;place-items:center;color:white;font-weight:bold}
+.profile small{display:block;color:#949ba4;margin-top:3px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.header{height:58px;border-bottom:1px solid #26272c;display:flex;align-items:center;padding:0 20px;font-weight:bold}
+.chat{flex:1;overflow-y:auto;padding:25px}
+.welcome{margin-top:100px}
+.welcome h1{font-size:28px;margin-bottom:12px}
+.welcome p{color:#949ba4}
+.message{display:flex;gap:12px;margin:20px 0}
+.message-content{line-height:1.5}
+.message-content strong{color:white}
+.message-content p{margin-top:4px;overflow-wrap:anywhere}
+.input-area{padding:15px 20px 22px}
+.input-box{background:#383a40;border-radius:9px;display:flex;padding:5px 10px;gap:10px}
+.input-box input{flex:1;background:none;border:0;outline:none;color:white;font-size:15px;padding:12px}
+.input-box button{background:#5865f2;border:0;color:white;padding:0 17px;border-radius:6px;cursor:pointer}
+.members{width:200px;background:#2b2d31;padding:22px 12px}
+.members h4{color:#949ba4;font-size:12px;margin-bottom:15px}
+.member{display:flex;align-items:center;gap:9px;margin:13px 0;font-size:14px}
+.member .avatar{width:30px;height:30px}
+.voice{padding:12px;background:#232428;border-radius:7px;color:#23a559;margin-top:15px;font-size:13px}
+@media(max-width:750px){.members{display:none}.sidebar{width:180px}.servers{width:55px}}
+@media(max-width:480px){.sidebar{width:145px}.servers{width:48px}.server{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="servers">
+  <div class="server active">L</div>
+  <div class="server">+</div>
+ </aside>
+ <aside class="sidebar">
+  <div class="server-title">Langonacord ⌄</div>
+  <div class="channels">
+   <div class="category">YAZI KANALLARI</div>
+   <div class="channel active" data-channel="genel"># genel</div>
+   <div class="channel" data-channel="sohbet"># sohbet</div>
+   <div class="channel" data-channel="oyun"># oyun</div>
+   <div class="channel" data-channel="medya"># medya</div>
+   <div class="category">SES KANALLARI</div>
+   <div class="channel">🔊 Genel ses</div>
+   <div class="channel">🔊 Oyun odası</div>
+   <div class="voice">● Ses bağlantısı yok</div>
+  </div>
+  <div class="profile">
+   <div class="avatar">L</div>
+   <div><strong>Misafir</strong><small>Çevrimiçi</small></div>
+  </div>
+ </aside>
+ <main class="main">
+  <div class="header" id="header"># genel</div>
+  <div class="chat" id="chat">
+   <div class="welcome">
+    <h1>Langonacord'a hoş geldin!</h1>
+    <p>Burası arkadaşlarınla sohbet edeceğin yer.</p>
+   </div>
+  </div>
+  <div class="input-area">
+   <form class="input-box" id="form">
+    <input id="message" placeholder="#genel kanalına mesaj gönder..." autocomplete="off">
+    <button type="submit">Gönder</button>
+   </form>
+  </div>
+ </main>
+ <aside class="members">
+  <h4>ÇEVRİMİÇİ — 1</h4>
+  <div class="member"><div class="avatar">L</div>Misafir</div>
+ </aside>
+</div>
+<script>
+let current="genel";
+const chat=document.getElementById("chat");
+const input=document.getElementById("message");
+const channels=document.querySelectorAll(".channel[data-channel]");
+const messages={};
+channels.forEach(c=>messages[c.dataset.channel]=[]);
+function render(){
+ chat.innerHTML="";
+ if(!messages[current].length){
+ chat.innerHTML='<div class="welcome"><h1># '+current+'</h1><p>Bu kanalın başlangıcı. Sohbete ilk mesajı gönder!</p></div>';
+ }
+ messages[current].forEach(m=>{
+ const el=document.createElement("div");
+ el.className="message";
+ const avatar=document.createElement("div");
+ avatar.className="avatar";avatar.textContent="L";
+ const content=document.createElement("div");
+ content.className="message-content";
+ const name=document.createElement("strong");
+ name.textContent="Misafir";
+ const p=document.createElement("p");
+ p.textContent=m;
+ content.append(name,p);el.append(avatar,content);chat.append(el);
+ });
+ chat.scrollTop=chat.scrollHeight;
+}
+channels.forEach(c=>c.addEventListener("click",()=>{
+ current=c.dataset.channel;
+ channels.forEach(x=>x.classList.toggle("active",x===c));
+ document.getElementById("header").textContent="# "+current;
+ input.placeholder="#"+current+" kanalına mesaj gönder...";
+ render();
+}));
+document.getElementById("form").addEventListener("submit",e=>{
+ e.preventDefault();
+ const value=input.value.trim();
+ if(!value)return;
+ messages[current].push(value);
+ input.value="";
+ render();
+});
+render();
+</script>
+</body>
+</html>
