@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -260,8 +261,6 @@ $("out").onclick=()=>db.auth.signOut();
 
 /* ---- başlangıç ---- */
 async function start(user){
-  
-async function start(user){
   me=user;
   $("auth").style.display="none";
   $("app").style.display="flex";
@@ -400,8 +399,6 @@ $("adminModal").onclick=e=>{
     $("adminModal").style.display="none";
 };
 
- 
-}
 function stop(){teardownVoice();chv={};vstate={};me=null;cur=null;msgs=[];profs={};$("app").style.display="none";$("auth").style.display="grid";db.removeAllChannels()}
 function updMe(){const a=av(me.id,36);const w=$("meav");w.textContent="";w.appendChild(a);const d=el("span","dot");w.appendChild(d);$("mename").textContent=nm(me.id)}
 
