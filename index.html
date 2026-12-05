@@ -1,136 +1,154 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Langonacord</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#313338;color:#dbdee1;height:100vh;overflow:hidden}
-.app{display:flex;height:100vh}
-.servers{width:70px;background:#1e1f22;display:flex;align-items:center;flex-direction:column;padding:12px 0;gap:12px}
-.server{width:46px;height:46px;border-radius:50%;background:#313338;display:grid;place-items:center;font-weight:bold;font-size:19px;cursor:pointer;transition:.2s}
-.server:hover,.server.active{background:#5865f2;border-radius:15px}
-.sidebar{width:245px;background:#2b2d31;display:flex;flex-direction:column}
-.server-title{padding:22px 16px;font-weight:bold;border-bottom:1px solid #202127}
-.channels{padding:18px 10px;flex:1}
-.category{color:#949ba4;font-size:12px;font-weight:bold;margin:12px 5px}
-.channel{padding:9px 10px;border-radius:5px;color:#949ba4;cursor:pointer;margin-bottom:3px}
-.channel:hover,.channel.active{background:#404249;color:white}
-.profile{padding:13px;background:#232428;display:flex;align-items:center;gap:10px}
-.avatar{width:35px;height:35px;border-radius:50%;background:#5865f2;display:grid;place-items:center;color:white;font-weight:bold}
-.profile small{display:block;color:#949ba4;margin-top:3px}
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-.header{height:58px;border-bottom:1px solid #26272c;display:flex;align-items:center;padding:0 20px;font-weight:bold}
-.chat{flex:1;overflow-y:auto;padding:25px}
-.welcome{margin-top:100px}
-.welcome h1{font-size:28px;margin-bottom:12px}
-.welcome p{color:#949ba4}
-.message{display:flex;gap:12px;margin:20px 0}
-.message-content{line-height:1.5}
-.message-content strong{color:white}
-.message-content p{margin-top:4px;overflow-wrap:anywhere}
-.input-area{padding:15px 20px 22px}
-.input-box{background:#383a40;border-radius:9px;display:flex;padding:5px 10px;gap:10px}
-.input-box input{flex:1;background:none;border:0;outline:none;color:white;font-size:15px;padding:12px}
-.input-box button{background:#5865f2;border:0;color:white;padding:0 17px;border-radius:6px;cursor:pointer}
-.members{width:200px;background:#2b2d31;padding:22px 12px}
-.members h4{color:#949ba4;font-size:12px;margin-bottom:15px}
-.member{display:flex;align-items:center;gap:9px;margin:13px 0;font-size:14px}
-.member .avatar{width:30px;height:30px}
-.voice{padding:12px;background:#232428;border-radius:7px;color:#23a559;margin-top:15px;font-size:13px}
-@media(max-width:750px){.members{display:none}.sidebar{width:180px}.servers{width:55px}}
-@media(max-width:480px){.sidebar{width:145px}.servers{width:48px}.server{width:38px;height:38px}}
+:root{--bg1:#1e1f22;--bg2:#2b2d31;--bg3:#313338;--tx:#dbdee1;--mut:#949ba4;--acc:#5865f2;--hov:#35373c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg3);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}
+#auth{height:100%;display:grid;place-items:center;background:var(--bg1)}
+#box{width:360px;max-width:92vw;background:var(--bg3);padding:28px;border-radius:8px;display:flex;flex-direction:column;gap:12px}
+#box h1{margin:0 0 4px;font-size:22px;text-align:center}
+#box input{padding:10px;border:0;border-radius:4px;background:var(--bg1);color:var(--tx);outline:none}
+.btn{padding:10px;border:0;border-radius:4px;background:var(--acc);color:#fff;cursor:pointer}
+.link{background:none;border:0;color:#00a8fc;cursor:pointer;padding:0;text-align:left}
+#err{color:#f38688;font-size:13px;min-height:16px}
+#app{display:none;height:100%}
+#rail{width:64px;background:var(--bg1);display:flex;flex-direction:column;align-items:center;padding:10px 0}
+#logo{width:44px;height:44px;border-radius:14px;background:var(--acc);display:grid;place-items:center;font-weight:700;color:#fff;font-size:18px}
+#side{width:230px;background:var(--bg2);display:flex;flex-direction:column}
+#side h2{margin:0;padding:14px;font-size:15px;border-bottom:1px solid var(--bg1)}
+#chs{flex:1;overflow:auto;padding:8px}
+.ch{padding:6px 10px;border-radius:6px;color:var(--mut);cursor:pointer;display:block;width:100%;text-align:left;background:none;border:0}
+.ch:hover{background:var(--hov);color:var(--tx)}
+.ch.on{background:#404249;color:#fff}
+#addch{margin:8px;padding:8px;border:0;border-radius:6px;background:var(--hov);color:var(--tx);cursor:pointer}
+#me{padding:10px;background:var(--bg1);display:flex;align-items:center;gap:8px;font-size:14px}
+#me span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#out{background:none;border:0;color:var(--mut);cursor:pointer}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#top{padding:14px 16px;border-bottom:1px solid var(--bg1);font-weight:600}
+#msgs{flex:1;overflow:auto;padding:12px 16px}
+.m{display:flex;gap:12px;margin:12px 0}
+.m b{margin-right:8px}
+.m small{color:var(--mut);font-size:12px}
+.m p{margin:2px 0 0;white-space:pre-wrap;word-break:break-word}
+#bar{padding:0 16px 16px}
+#in{width:100%;padding:12px 14px;border:0;border-radius:8px;background:#383a40;color:var(--tx);outline:none}
+@media(max-width:640px){#side{width:150px}#rail{display:none}}
 </style>
 </head>
 <body>
-<div class="app">
- <aside class="servers">
-  <div class="server active">L</div>
-  <div class="server">+</div>
- </aside>
- <aside class="sidebar">
-  <div class="server-title">Langonacord ⌄</div>
-  <div class="channels">
-   <div class="category">YAZI KANALLARI</div>
-   <div class="channel active" data-channel="genel"># genel</div>
-   <div class="channel" data-channel="sohbet"># sohbet</div>
-   <div class="channel" data-channel="oyun"># oyun</div>
-   <div class="channel" data-channel="medya"># medya</div>
-   <div class="category">SES KANALLARI</div>
-   <div class="channel">🔊 Genel ses</div>
-   <div class="channel">🔊 Oyun odası</div>
-   <div class="voice">● Ses bağlantısı yok</div>
+<div id="auth"><div id="box">
+  <h1>Langonacord</h1>
+  <input id="email" type="email" placeholder="E-posta" autocomplete="email">
+  <input id="user" placeholder="Kullanıcı adı" autocomplete="username" style="display:none">
+  <input id="pass" type="password" placeholder="Şifre (en az 6 karakter)" autocomplete="current-password">
+  <div id="err"></div>
+  <button class="btn" id="go">Giriş yap</button>
+  <button class="link" id="swap">Hesabın yok mu? Kayıt ol</button>
+</div></div>
+
+<div id="app">
+  <div id="rail"><div id="logo">L</div></div>
+  <div id="side">
+    <h2>Langonacord</h2>
+    <div id="chs"></div>
+    <button id="addch">+ Kanal ekle</button>
+    <div id="me"><div class="av" id="meav"></div><span id="mename"></span><button id="out" title="Çıkış">Çıkış</button></div>
   </div>
-  <div class="profile">
-   <div class="avatar">L</div>
-   <div><strong>Misafir</strong><small>Çevrimiçi</small></div>
+  <div id="main">
+    <div id="top"></div>
+    <div id="msgs"></div>
+    <div id="bar"><input id="in" placeholder="Mesaj yaz ve Enter'a bas" autocomplete="off"></div>
   </div>
- </aside>
- <main class="main">
-  <div class="header" id="header"># genel</div>
-  <div class="chat" id="chat">
-   <div class="welcome">
-    <h1>Langonacord'a hoş geldin!</h1>
-    <p>Burası arkadaşlarınla sohbet edeceğin yer.</p>
-   </div>
-  </div>
-  <div class="input-area">
-   <form class="input-box" id="form">
-    <input id="message" placeholder="#genel kanalına mesaj gönder..." autocomplete="off">
-    <button type="submit">Gönder</button>
-   </form>
-  </div>
- </main>
- <aside class="members">
-  <h4>ÇEVRİMİÇİ — 1</h4>
-  <div class="member"><div class="avatar">L</div>Misafir</div>
- </aside>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-let current="genel";
-const chat=document.getElementById("chat");
-const input=document.getElementById("message");
-const channels=document.querySelectorAll(".channel[data-channel]");
-const messages={};
-channels.forEach(c=>messages[c.dataset.channel]=[]);
-function render(){
- chat.innerHTML="";
- if(!messages[current].length){
- chat.innerHTML='<div class="welcome"><h1># '+current+'</h1><p>Bu kanalın başlangıcı. Sohbete ilk mesajı gönder!</p></div>';
- }
- messages[current].forEach(m=>{
- const el=document.createElement("div");
- el.className="message";
- const avatar=document.createElement("div");
- avatar.className="avatar";avatar.textContent="L";
- const content=document.createElement("div");
- content.className="message-content";
- const name=document.createElement("strong");
- name.textContent="Misafir";
- const p=document.createElement("p");
- p.textContent=m;
- content.append(name,p);el.append(avatar,content);chat.append(el);
- });
- chat.scrollTop=chat.scrollHeight;
+const SUPABASE_URL="https://muaotyilipgvslyklrig.supabase.co";
+const SUPABASE_KEY="sb_publishable_uuQ_7svjdSyR6BhRNYW_PQ_91U-GVrv";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=i=>document.getElementById(i);
+let me=null,cur=null,chans=[],profs={},signup=false,sub=null;
+
+function color(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return"hsl("+h+",55%,45%)"}
+function avatar(el,name,id){el.textContent=(name||"?").charAt(0).toUpperCase();el.style.background=color(id||name)}
+function err(t){$("err").textContent=t||""}
+
+$("swap").onclick=()=>{signup=!signup;$("user").style.display=signup?"":"none";$("go").textContent=signup?"Kayıt ol":"Giriş yap";$("swap").textContent=signup?"Zaten hesabın var mı? Giriş yap":"Hesabın yok mu? Kayıt ol";err()};
+$("go").onclick=async()=>{
+  err();const email=$("email").value.trim(),password=$("pass").value,username=$("user").value.trim();
+  if(!email||password.length<6)return err("E-posta ve en az 6 karakterlik şifre gerekli.");
+  if(signup){
+    if(username.length<2)return err("Kullanıcı adı en az 2 karakter olmalı.");
+    const{data,error}=await db.auth.signUp({email,password,options:{data:{username}}});
+    if(error)return err(error.message);
+    if(!data.session)return err("Kayıt tamam. E-postana gelen onay linkine tıkla, sonra giriş yap.");
+  }else{
+    const{error}=await db.auth.signInWithPassword({email,password});
+    if(error)return err("Giriş başarısız: "+error.message);
+  }
+};
+$("out").onclick=()=>db.auth.signOut();
+
+async function start(user){
+  me=user;$("auth").style.display="none";$("app").style.display="flex";
+  const{data:ps}=await db.from("profiles").select("id,username");
+  (ps||[]).forEach(p=>profs[p.id]=p.username);
+  const mn=profs[me.id]||me.email;avatar($("meav"),mn,me.id);$("mename").textContent=mn;
+  await loadChans();
+  db.channel("kanallar").on("postgres_changes",{event:"INSERT",schema:"public",table:"channels"},loadChans).subscribe();
+  if(chans.length)openCh(chans[0].id);
 }
-channels.forEach(c=>c.addEventListener("click",()=>{
- current=c.dataset.channel;
- channels.forEach(x=>x.classList.toggle("active",x===c));
- document.getElementById("header").textContent="# "+current;
- input.placeholder="#"+current+" kanalına mesaj gönder...";
- render();
-}));
-document.getElementById("form").addEventListener("submit",e=>{
- e.preventDefault();
- const value=input.value.trim();
- if(!value)return;
- messages[current].push(value);
- input.value="";
- render();
+function stop(){
+  me=null;cur=null;$("app").style.display="none";$("auth").style.display="grid";
+  if(sub){db.removeChannel(sub);sub=null}
+}
+async function loadChans(){
+  const{data}=await db.from("channels").select("id,name").order("id");
+  chans=data||[];const box=$("chs");box.textContent="";
+  chans.forEach(c=>{const b=document.createElement("button");b.className="ch"+(c.id===cur?" on":"");b.textContent="# "+c.name;b.onclick=()=>openCh(c.id);box.appendChild(b)});
+}
+async function openCh(id){
+  cur=id;const c=chans.find(x=>x.id===id);$("top").textContent="# "+(c?c.name:"");loadChans();
+  $("msgs").textContent="";
+  const{data}=await db.from("messages").select("id,user_id,content,created_at").eq("channel_id",id).order("created_at").limit(200);
+  for(const m of data||[])await addMsg(m,false);
+  $("msgs").scrollTop=$("msgs").scrollHeight;
+  if(sub)db.removeChannel(sub);
+  sub=db.channel("mesajlar-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"channel_id=eq."+id},async p=>{await addMsg(p.new,true)}).subscribe();
+}
+async function addMsg(m,scroll){
+  if(!profs[m.user_id]){const{data}=await db.from("profiles").select("username").eq("id",m.user_id).maybeSingle();profs[m.user_id]=data?data.username:"Biri"}
+  const box=$("msgs"),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  const n=profs[m.user_id],row=document.createElement("div");row.className="m";
+  const a=document.createElement("div");a.className="av";avatar(a,n,m.user_id);
+  const c=document.createElement("div"),h=document.createElement("div"),b=document.createElement("b"),t=document.createElement("small"),p=document.createElement("p");
+  b.textContent=n;b.style.color=color(m.user_id);t.textContent=new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});p.textContent=m.content;
+  h.append(b,t);c.append(h,p);row.append(a,c);box.appendChild(row);
+  if(scroll&&atEnd)box.scrollTop=box.scrollHeight;
+}
+$("in").onkeydown=async e=>{
+  if(e.key!=="Enter"||e.shiftKey)return;e.preventDefault();
+  const text=$("in").value.trim();if(!text||!cur)return;$("in").value="";
+  const{error}=await db.from("messages").insert({channel_id:cur,content:text});
+  if(error){$("in").value=text;alert("Mesaj gönderilemedi: "+error.message)}
+};
+$("addch").onclick=async()=>{
+  const n=prompt("Kanal adı:");if(!n)return;
+  const name=n.trim().toLowerCase().replace(/\s+/g,"-").slice(0,30);if(!name)return;
+  const{error}=await db.from("channels").insert({name});
+  if(error)alert("Kanal eklenemedi: "+error.message);else loadChans();
+};
+
+db.auth.onAuthStateChange((ev,session)=>{
+  if(session&&session.user){if(!me||me.id!==session.user.id)start(session.user)}else stop();
 });
-render();
 </script>
 </body>
 </html>
