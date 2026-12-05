@@ -260,19 +260,147 @@ $("out").onclick=()=>db.auth.signOut();
 
 /* ---- başlangıç ---- */
 async function start(user){
-  me=user;$("auth").style.display="none";$("app").style.display="flex";
-  const{data}=await db.from("profiles").select("id,username,avatar_url");(data||[]).forEach(p=>profs[p.id]=p);
-  updMe();members();await loadChans();
-  db.channel("kanallar").on("postgres_changes",{event:"*",schema:"public",table:"channels"},async()=>{await loadChans()}).subscribe();
-  db.channel("profiller").on("postgres_changes",{event:"*",schema:"public",table:"profiles"},p=>{
-    if(p.new&&p.new.id){profs[p.new.id]=p.new;if(p.new.id===me.id)updMe();render();members();renderVoice()}}).subscribe();
-  pc=db.channel("online",{config:{presence:{key:me.id}}});
-  pc.on("presence",{event:"sync"},()=>{online=new Set(Object.keys(pc.presenceState()));members()})
-    .subscribe(async s=>{if(s==="SUBSCRIBED")await pc.track({at:Date.now()})});
-  ROOMS.forEach(r=>{const c=db.channel("voice-"+r.id,{config:{presence:{key:me.id}}});chv[r.id]=c;
-    c.on("presence",{event:"sync"},()=>onSync(r.id)).on("broadcast",{event:"sig"},({payload})=>onSig(r.id,payload)).subscribe()});
+  
+async function start(user){
+  me=user;
+  $("auth").style.display="none";
+  $("app").style.display="flex";
+
+  const {data,error}=await db.from("profiles")
+    .select("id,username,avatar_url,is_admin");
+
+  if(error){
+    alert("Profil bilgileri yüklenemedi: "+error.message);
+    return;
+  }
+
+  profs={};
+  (data||[]).forEach(p=>profs[p.id]=p);
+
+  isAdmin=!!profs[me.id]?.is_admin;
+
+  $("adminBtn").style.display=isAdmin?"":"none";
+
+  updMe();
+  members();
+  await loadChans();
+
+  db.channel("kanallar")
+    .on("postgres_changes",{
+      event:"*",schema:"public",table:"channels"
+    },async()=>{await loadChans()})
+    .subscribe();
+
+  db.channel("profiller")
+    .on("postgres_changes",{
+      event:"*",schema:"public",table:"profiles"
+    },p=>{
+      if(p.new&&p.new.id){
+        profs[p.new.id]=p.new;
+        if(p.new.id===me.id){
+          isAdmin=!!p.new.is_admin;
+          $("adminBtn").style.display=isAdmin?"":"none";
+          updMe();
+        }
+        render();
+        members();
+        renderVoice();
+      }
+    }).subscribe();
+
+  pc=db.channel("online",{
+    config:{presence:{key:me.id}}
+  });
+
+  pc.on("presence",{event:"sync"},()=>{
+    online=new Set(Object.keys(pc.presenceState()));
+    members();
+  }).subscribe(async s=>{
+    if(s==="SUBSCRIBED")
+      await pc.track({at:Date.now()});
+  });
+
+  ROOMS.forEach(r=>{
+    const c=db.channel("voice-"+r.id,{
+      config:{presence:{key:me.id}}
+    });
+    chv[r.id]=c;
+    c.on("presence",{event:"sync"},()=>onSync(r.id))
+     .on("broadcast",{event:"sig"},({payload})=>onSig(r.id,payload))
+     .subscribe();
+  });
+
   renderVoice();
   if(chans.length)openCh(chans[0].id);
+}
+
+/* ---- YONETICI PANELI ---- */
+
+async function openAdmin(){
+  if(!me||!isAdmin){
+    alert("Bu alana erişim yetkin yok.");
+    return;
+  }
+
+  $("adminModal").style.display="flex";
+  $("adminUsers").textContent="Üyeler yükleniyor...";
+
+  const {data,error}=await db.from("profiles")
+    .select("id,username,is_admin")
+    .order("username");
+
+  if(error){
+    $("adminUsers").textContent="Üyeler yüklenemedi: "+error.message;
+    return;
+  }
+
+  const box=$("adminUsers");
+  box.textContent="";
+
+  const heading=el("div");
+  heading.style.marginBottom="14px";
+  heading.textContent="Toplam üye: "+(data||[]).length;
+  box.appendChild(heading);
+
+  (data||[]).forEach(p=>{
+    const row=el("div");
+    row.style.cssText=
+      "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;border-top:1px solid #51416e";
+
+    const name=el("span");
+    name.textContent=p.username||"İsimsiz kullanıcı";
+
+    const status=el("span");
+    status.textContent=p.id===me.id
+      ?"SEN · YÖNETİCİ"
+      :p.is_admin?"Yönetici":"Üye";
+
+    status.style.cssText=
+      "font-size:12px;color:"+(p.is_admin?"#ffbf6b":"#a29cc0");
+
+    row.append(name,status);
+    box.appendChild(row);
+  });
+
+  const refresh=el("button","btn");
+  refresh.textContent="Listeyi yenile";
+  refresh.style.marginTop="16px";
+  refresh.onclick=openAdmin;
+  box.appendChild(refresh);
+}
+
+$("adminBtn").onclick=openAdmin;
+
+$("closeAdmin").onclick=()=>{
+  $("adminModal").style.display="none";
+};
+
+$("adminModal").onclick=e=>{
+  if(e.target===$("adminModal"))
+    $("adminModal").style.display="none";
+};
+
+ 
 }
 function stop(){teardownVoice();chv={};vstate={};me=null;cur=null;msgs=[];profs={};$("app").style.display="none";$("auth").style.display="grid";db.removeAllChannels()}
 function updMe(){const a=av(me.id,36);const w=$("meav");w.textContent="";w.appendChild(a);const d=el("span","dot");w.appendChild(d);$("mename").textContent=nm(me.id)}
