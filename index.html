@@ -42,7 +42,7 @@ svg{display:block;flex:none}
 #side{width:240px;background:var(--bg2);display:flex;flex-direction:column;flex:none}
 #side header{height:48px;padding:0 16px;display:flex;align-items:center;font-weight:600;color:var(--tx2);border-bottom:1px solid var(--bg1);box-shadow:0 1px 0 rgba(0,0,0,.1)}
 .sec{display:flex;align-items:center;justify-content:space-between;padding:16px 8px 4px 16px;color:var(--mut);font-size:12px;font-weight:600}
-#chs{flex:1;overflow:auto;padding:0 8px}
+#chs{flex:1;min-height:0;overflow:auto;padding:0 8px}
 .ch{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:4px;color:var(--mut);cursor:pointer;margin:1px 0}
 .ch:hover{background:var(--hov);color:var(--tx)}
 .ch.on{background:#404249;color:var(--tx2)}
@@ -84,6 +84,17 @@ svg{display:block;flex:none}
 .mb:hover{background:var(--hov)}
 .mb.on{color:var(--tx)}
 .mb.off .av{opacity:.45}
+#vch{padding:0 8px 6px;max-height:34%;overflow:auto}
+.vr{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:4px;color:var(--mut);cursor:pointer}
+.vr:hover{background:var(--hov);color:var(--tx)}
+.vr.on{color:var(--tx2)}
+.vu{display:flex;align-items:center;gap:8px;padding:3px 8px 3px 28px;color:var(--mut);font-size:14px}
+.vu span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vp{display:none;padding:8px 12px;background:#232428;border-top:1px solid var(--bg1);align-items:center;gap:4px}
+#vp.on{display:flex}
+#vp .t{flex:1;min-width:0;font-size:13px;color:var(--mut)}
+#vp .t b{display:block;color:var(--grn);font-size:13px}
+.av.sp{box-shadow:0 0 0 2px var(--grn)}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;z-index:10}
 #modal.on{display:grid}
 #mbox{width:420px;max-width:92vw;background:var(--bg3);border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:14px}
@@ -115,6 +126,12 @@ svg{display:block;flex:none}
     <header>Langonacord</header>
     <div class="sec"><span>Metin kanalları</span><button class="ib" id="addch" title="Kanal ekle" data-ic="plus"></button></div>
     <div id="chs"></div>
+    <div class="sec"><span>Sesli kanallar</span></div>
+    <div id="vch"></div>
+    <div id="vp"><div class="t"><b>Ses bağlı</b><span id="vname"></span></div>
+      <button class="ib" id="vm" title="Mikrofonu kapat / aç"></button>
+      <button class="ib" id="vd" title="Sesi kapat / aç" data-ic="headphones"></button>
+      <button class="ib red" id="vl" title="Sesten ayrıl" data-ic="out"></button></div>
     <div id="me">
       <div id="meav" style="position:relative"></div>
       <div class="who"><div id="mename"></div><small>Çevrimiçi</small></div>
@@ -161,12 +178,19 @@ smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M1
 gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
 out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
 users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
-cam:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'};
+cam:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+mic:'<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
+micoff:'<path d="M1 1l22 22M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V4a3 3 0 0 0-5.9-.8M17 16.9A7 7 0 0 1 5 12v-2M19 10v2a7 7 0 0 1-.1 1.2M12 19v4M8 23h8"/>',
+headphones:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+volume:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>'};
 function ic(n,s){return'<svg width="'+(s||18)+'" height="'+(s||18)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[n]+'</svg>'}
 function icons(root){(root||document).querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=ic(e.dataset.ic,e.classList.contains("ib")?18:20)})}
 icons();
 
 let me=null,cur=null,chans=[],profs={},msgs=[],online=new Set(),signup=false,msub=null,pc=null,picked=null;
+const ROOMS=[{id:"genel-ses",name:"Genel Ses"},{id:"oyun-ses",name:"Oyun Ses"}];
+const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+let chv={},vstate={},joined=null,localStream=null,stopLocal=null,peers={},muted=false,deaf=false,speaking=new Set(),actx=null;
 const EMOJIS="😀 😂 🤣 😊 😍 😎 🤔 😅 😢 😭 😡 🥳 👍 👎 👏 🙏 💪 🔥 ✨ 🎉 ❤️ 💯 👀 🤝 😴 🙌 🤯 😇 🥺 😉 🎮 ☕".split(" ");
 
 function color(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return"hsl("+h+",50%,42%)"}
@@ -200,13 +224,16 @@ async function start(user){
   updMe();members();await loadChans();
   db.channel("kanallar").on("postgres_changes",{event:"*",schema:"public",table:"channels"},async()=>{await loadChans()}).subscribe();
   db.channel("profiller").on("postgres_changes",{event:"*",schema:"public",table:"profiles"},p=>{
-    if(p.new&&p.new.id){profs[p.new.id]=p.new;if(p.new.id===me.id)updMe();render();members()}}).subscribe();
+    if(p.new&&p.new.id){profs[p.new.id]=p.new;if(p.new.id===me.id)updMe();render();members();renderVoice()}}).subscribe();
   pc=db.channel("online",{config:{presence:{key:me.id}}});
   pc.on("presence",{event:"sync"},()=>{online=new Set(Object.keys(pc.presenceState()));members()})
     .subscribe(async s=>{if(s==="SUBSCRIBED")await pc.track({at:Date.now()})});
+  ROOMS.forEach(r=>{const c=db.channel("voice-"+r.id,{config:{presence:{key:me.id}}});chv[r.id]=c;
+    c.on("presence",{event:"sync"},()=>onSync(r.id)).on("broadcast",{event:"sig"},({payload})=>onSig(r.id,payload)).subscribe()});
+  renderVoice();
   if(chans.length)openCh(chans[0].id);
 }
-function stop(){me=null;cur=null;msgs=[];profs={};$("app").style.display="none";$("auth").style.display="grid";db.removeAllChannels()}
+function stop(){teardownVoice();chv={};vstate={};me=null;cur=null;msgs=[];profs={};$("app").style.display="none";$("auth").style.display="grid";db.removeAllChannels()}
 function updMe(){const a=av(me.id,36);const w=$("meav");w.textContent="";w.appendChild(a);const d=el("span","dot");w.appendChild(d);$("mename").textContent=nm(me.id)}
 
 /* ---- kanallar ---- */
@@ -273,6 +300,65 @@ function members(){const box=$("mem");box.textContent="";
     const h=el("div","sec");h.textContent=t+" — "+list.length;box.appendChild(h);
     list.forEach(i=>{const r=el("div","mb "+(o?"on":"off")),n=el("span");n.textContent=nm(i);r.append(av(i,32),n);box.appendChild(r)})})}
 $("tmem").onclick=()=>{const m=$("mem");m.style.display=m.style.display==="none"?"":"none"};
+
+/* ---- sesli kanallar (WebRTC, sinyalleşme Supabase Realtime) ---- */
+function setSpeak(id,on){if(on!==speaking.has(id)){on?speaking.add(id):speaking.delete(id);renderVoice()}}
+function watch(stream,id){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const src=actx.createMediaStreamSource(stream),an=actx.createAnalyser();an.fftSize=512;src.connect(an);
+  const buf=new Uint8Array(an.fftSize);
+  const iv=setInterval(()=>{an.getByteTimeDomainData(buf);let t=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;t+=v*v}setSpeak(id,Math.sqrt(t/buf.length)>0.04)},150);
+  return()=>{clearInterval(iv);try{src.disconnect()}catch(e){}setSpeak(id,false)}}catch(e){return()=>{}}}
+function sendSig(room,to,type,data){chv[room].send({type:"broadcast",event:"sig",payload:{from:me.id,to,type,data}})}
+function mkPeer(id,room){const pc=new RTCPeerConnection(ICE),P={pc,pending:[],audio:null,stop:null};peers[id]=P;
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  pc.onicecandidate=e=>{if(e.candidate)sendSig(room,id,"ice",e.candidate)};
+  pc.ontrack=e=>{if(P.audio)return;const a=new Audio();a.autoplay=true;a.playsInline=true;a.srcObject=e.streams[0];a.muted=deaf;P.audio=a;
+    a.play().catch(()=>{});P.stop=watch(e.streams[0],id)};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed")closePeer(id)};
+  return P}
+function closePeer(id){const P=peers[id];if(!P)return;delete peers[id];
+  if(P.stop)P.stop();if(P.audio){P.audio.srcObject=null}try{P.pc.close()}catch(e){}setSpeak(id,false)}
+async function flush(P){for(const c of P.pending.splice(0)){try{await P.pc.addIceCandidate(c)}catch(e){}}}
+async function callPeer(id,room){const P=mkPeer(id,room);const o=await P.pc.createOffer();await P.pc.setLocalDescription(o);sendSig(room,id,"offer",P.pc.localDescription)}
+async function onSig(room,p){
+  if(!joined||joined.id!==room||!p||p.to!==me.id)return;let P=peers[p.from];
+  try{
+    if(p.type==="offer"){if(P)closePeer(p.from);P=mkPeer(p.from,room);await P.pc.setRemoteDescription(p.data);await flush(P);
+      const a=await P.pc.createAnswer();await P.pc.setLocalDescription(a);sendSig(room,p.from,"answer",P.pc.localDescription)}
+    else if(p.type==="answer"&&P){await P.pc.setRemoteDescription(p.data);await flush(P)}
+    else if(p.type==="ice"&&P){if(P.pc.remoteDescription){try{await P.pc.addIceCandidate(p.data)}catch(e){}}else P.pending.push(p.data)}
+  }catch(e){console.warn("ses sinyal hatası",e)}}
+function onSync(room){const st=chv[room]?chv[room].presenceState():{};vstate[room]=st;
+  ensure(Object.keys(st)).then(renderVoice);renderVoice();
+  if(!joined||joined.id!==room)return;const mine=st[me.id]&&st[me.id][0];if(!mine)return;
+  Object.keys(st).forEach(id=>{if(id===me.id||peers[id])return;const o=st[id][0]||{};
+    if(mine.at>o.at||(mine.at===o.at&&me.id>id))callPeer(id,room)});
+  Object.keys(peers).forEach(id=>{if(!st[id])closePeer(id)})}
+async function joinVoice(room){
+  if(joined&&joined.id===room)return;if(joined)await leaveVoice();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return alert("Tarayıcın mikrofon erişimini desteklemiyor. Siteyi https ile açtığından emin ol.");
+  try{localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){return alert("Mikrofona erişilemedi. Tarayıcıdan mikrofon iznini vermen gerekiyor.")}
+  muted=false;joined={id:room,at:Date.now()};stopLocal=watch(localStream,me.id);
+  if(actx&&actx.state==="suspended")actx.resume();
+  await chv[room].track({at:joined.at,muted:false});renderVoice()}
+function teardownVoice(){Object.keys(peers).forEach(closePeer);if(stopLocal){stopLocal();stopLocal=null}
+  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}joined=null;deaf=false;muted=false;if(me)renderVoice()}
+async function leaveVoice(){const r=joined&&joined.id;teardownVoice();if(r&&chv[r])await chv[r].untrack()}
+function renderVoice(){const box=$("vch");if(!box)return;box.textContent="";
+  ROOMS.forEach(r=>{const row=el("div","vr"+(joined&&joined.id===r.id?" on":""));row.innerHTML=ic("volume",16);
+    const s=el("span");s.textContent=r.name;s.style.flex="1";row.appendChild(s);row.onclick=()=>joinVoice(r.id);box.appendChild(row);
+    const st=vstate[r.id]||{};
+    Object.keys(st).forEach(id=>{const o=st[id][0]||{},u=el("div","vu"),a=av(id,22);if(speaking.has(id))a.classList.add("sp");
+      const n=el("span");n.textContent=nm(id);u.append(a,n);
+      if(o.muted){const m=el("span");m.style.flex="none";m.innerHTML=ic("micoff",14);u.appendChild(m)}box.appendChild(u)})});
+  $("vp").classList.toggle("on",!!joined);
+  if(joined){$("vname").textContent=ROOMS.find(r=>r.id===joined.id).name+" · "+(Object.keys(peers).length+1)+" kişi";
+    $("vm").innerHTML=ic(muted?"micoff":"mic");$("vm").style.color=muted?"var(--red)":"";$("vd").style.color=deaf?"var(--red)":""}}
+$("vm").onclick=async()=>{if(!joined)return;muted=!muted;localStream.getAudioTracks().forEach(t=>t.enabled=!muted);
+  await chv[joined.id].track({at:joined.at,muted});renderVoice()};
+$("vd").onclick=()=>{if(!joined)return;deaf=!deaf;Object.values(peers).forEach(P=>{if(P.audio)P.audio.muted=deaf});renderVoice()};
+$("vl").onclick=leaveVoice;
 
 /* ---- profil ayarları ---- */
 function resize(file,size){return new Promise((res,rej)=>{const img=new Image();
