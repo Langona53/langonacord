@@ -165,6 +165,7 @@ svg{display:block;flex:none}
   <main id="main">
     <div id="top"><span data-ic="hash"></span><span id="ttl"></span><span id="onl"></span><span class="sp"></span>
       <button class="ib red" id="delch" title="Odayı sil" data-ic="trash" style="display:none"></button>
+      <button class="ib" id="adminBtn" style="display:none">Yönetim</button>
       <button class="ib" id="tmem" title="Üyeleri göster / gizle" data-ic="users"></button>
     </div>
     <div id="msgs"></div>
@@ -190,7 +191,15 @@ svg{display:block;flex:none}
   <div><label for="uname">Kullanıcı adı</label><input type="text" id="uname" maxlength="24"></div>
   <div id="merr" style="color:#f38688;font-size:13px;min-height:16px"></div>
   <div class="row"><button class="btn ghost" id="mcancel">Vazgeç</button><button class="btn" id="msave">Kaydet</button></div>
-</div></div>
+</div></div><div id="adminModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:9999;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#211b35;border:1px solid #51416e;border-radius:14px;padding:20px;width:100%;max-width:520px;max-height:80vh;overflow:auto;color:white">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <h2 style="margin:0">Yönetici Paneli</h2>
+      <button id="closeAdmin" class="ib">✕</button>
+    </div>
+    <div id="adminUsers">Üyeler yükleniyor...</div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -218,7 +227,7 @@ function ic(n,s){return'<svg width="'+(s||18)+'" height="'+(s||18)+'" viewBox="0
 function icons(root){(root||document).querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=ic(e.dataset.ic,e.classList.contains("ib")?18:20)})}
 icons();
 
-let me=null,cur=null,chans=[],profs={},msgs=[],online=new Set(),signup=false,msub=null,pc=null,picked=null;
+let me=null,cur=null,chans=[],profs={},msgs=[],online=new Set(),signup=false,msub=null,pc=null,picked=null,isAdmin=false;
 const ROOMS=[{id:"genel-ses",name:"Genel Ses"},{id:"oyun-ses",name:"Oyun Ses"}];
 const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
 let chv={},vstate={},joined=null,localStream=null,stopLocal=null,peers={},muted=false,deaf=false,speaking=new Set(),actx=null;
