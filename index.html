@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -166,7 +165,6 @@ svg{display:block;flex:none}
   <main id="main">
     <div id="top"><span data-ic="hash"></span><span id="ttl"></span><span id="onl"></span><span class="sp"></span>
       <button class="ib red" id="delch" title="Odayı sil" data-ic="trash" style="display:none"></button>
-      <button class="ib" id="adminBtn" style="display:none">Yönetim</button>
       <button class="ib" id="tmem" title="Üyeleri göster / gizle" data-ic="users"></button>
     </div>
     <div id="msgs"></div>
@@ -192,15 +190,7 @@ svg{display:block;flex:none}
   <div><label for="uname">Kullanıcı adı</label><input type="text" id="uname" maxlength="24"></div>
   <div id="merr" style="color:#f38688;font-size:13px;min-height:16px"></div>
   <div class="row"><button class="btn ghost" id="mcancel">Vazgeç</button><button class="btn" id="msave">Kaydet</button></div>
-</div></div><div id="adminModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:9999;align-items:center;justify-content:center;padding:20px">
-  <div style="background:#211b35;border:1px solid #51416e;border-radius:14px;padding:20px;width:100%;max-width:520px;max-height:80vh;overflow:auto;color:white">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
-      <h2 style="margin:0">Yönetici Paneli</h2>
-      <button id="closeAdmin" class="ib">✕</button>
-    </div>
-    <div id="adminUsers">Üyeler yükleniyor...</div>
-  </div>
-</div>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -228,7 +218,7 @@ function ic(n,s){return'<svg width="'+(s||18)+'" height="'+(s||18)+'" viewBox="0
 function icons(root){(root||document).querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=ic(e.dataset.ic,e.classList.contains("ib")?18:20)})}
 icons();
 
-let me=null,cur=null,chans=[],profs={},msgs=[],online=new Set(),signup=false,msub=null,pc=null,picked=null,isAdmin=false;
+let me=null,cur=null,chans=[],profs={},msgs=[],online=new Set(),signup=false,msub=null,pc=null,picked=null;
 const ROOMS=[{id:"genel-ses",name:"Genel Ses"},{id:"oyun-ses",name:"Oyun Ses"}];
 const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
 let chv={},vstate={},joined=null,localStream=null,stopLocal=null,peers={},muted=false,deaf=false,speaking=new Set(),actx=null;
@@ -261,144 +251,20 @@ $("out").onclick=()=>db.auth.signOut();
 
 /* ---- başlangıç ---- */
 async function start(user){
-  me=user;
-  $("auth").style.display="none";
-  $("app").style.display="flex";
-
-  const {data,error}=await db.from("profiles")
-    .select("id,username,avatar_url,is_admin");
-
-  if(error){
-    alert("Profil bilgileri yüklenemedi: "+error.message);
-    return;
-  }
-
-  profs={};
-  (data||[]).forEach(p=>profs[p.id]=p);
-
-  isAdmin=!!profs[me.id]?.is_admin;
-
-  $("adminBtn").style.display=isAdmin?"":"none";
-
-  updMe();
-  members();
-  await loadChans();
-
-  db.channel("kanallar")
-    .on("postgres_changes",{
-      event:"*",schema:"public",table:"channels"
-    },async()=>{await loadChans()})
-    .subscribe();
-
-  db.channel("profiller")
-    .on("postgres_changes",{
-      event:"*",schema:"public",table:"profiles"
-    },p=>{
-      if(p.new&&p.new.id){
-        profs[p.new.id]=p.new;
-        if(p.new.id===me.id){
-          isAdmin=!!p.new.is_admin;
-          $("adminBtn").style.display=isAdmin?"":"none";
-          updMe();
-        }
-        render();
-        members();
-        renderVoice();
-      }
-    }).subscribe();
-
-  pc=db.channel("online",{
-    config:{presence:{key:me.id}}
-  });
-
-  pc.on("presence",{event:"sync"},()=>{
-    online=new Set(Object.keys(pc.presenceState()));
-    members();
-  }).subscribe(async s=>{
-    if(s==="SUBSCRIBED")
-      await pc.track({at:Date.now()});
-  });
-
-  ROOMS.forEach(r=>{
-    const c=db.channel("voice-"+r.id,{
-      config:{presence:{key:me.id}}
-    });
-    chv[r.id]=c;
-    c.on("presence",{event:"sync"},()=>onSync(r.id))
-     .on("broadcast",{event:"sig"},({payload})=>onSig(r.id,payload))
-     .subscribe();
-  });
-
+  me=user;$("auth").style.display="none";$("app").style.display="flex";
+  const{data}=await db.from("profiles").select("id,username,avatar_url");(data||[]).forEach(p=>profs[p.id]=p);
+  updMe();members();await loadChans();
+  db.channel("kanallar").on("postgres_changes",{event:"*",schema:"public",table:"channels"},async()=>{await loadChans()}).subscribe();
+  db.channel("profiller").on("postgres_changes",{event:"*",schema:"public",table:"profiles"},p=>{
+    if(p.new&&p.new.id){profs[p.new.id]=p.new;if(p.new.id===me.id)updMe();render();members();renderVoice()}}).subscribe();
+  pc=db.channel("online",{config:{presence:{key:me.id}}});
+  pc.on("presence",{event:"sync"},()=>{online=new Set(Object.keys(pc.presenceState()));members()})
+    .subscribe(async s=>{if(s==="SUBSCRIBED")await pc.track({at:Date.now()})});
+  ROOMS.forEach(r=>{const c=db.channel("voice-"+r.id,{config:{presence:{key:me.id}}});chv[r.id]=c;
+    c.on("presence",{event:"sync"},()=>onSync(r.id)).on("broadcast",{event:"sig"},({payload})=>onSig(r.id,payload)).subscribe()});
   renderVoice();
   if(chans.length)openCh(chans[0].id);
 }
-
-/* ---- YONETICI PANELI ---- */
-
-async function openAdmin(){
-  if(!me||!isAdmin){
-    alert("Bu alana erişim yetkin yok.");
-    return;
-  }
-
-  $("adminModal").style.display="flex";
-  $("adminUsers").textContent="Üyeler yükleniyor...";
-
-  const {data,error}=await db.from("profiles")
-    .select("id,username,is_admin")
-    .order("username");
-
-  if(error){
-    $("adminUsers").textContent="Üyeler yüklenemedi: "+error.message;
-    return;
-  }
-
-  const box=$("adminUsers");
-  box.textContent="";
-
-  const heading=el("div");
-  heading.style.marginBottom="14px";
-  heading.textContent="Toplam üye: "+(data||[]).length;
-  box.appendChild(heading);
-
-  (data||[]).forEach(p=>{
-    const row=el("div");
-    row.style.cssText=
-      "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;border-top:1px solid #51416e";
-
-    const name=el("span");
-    name.textContent=p.username||"İsimsiz kullanıcı";
-
-    const status=el("span");
-    status.textContent=p.id===me.id
-      ?"SEN · YÖNETİCİ"
-      :p.is_admin?"Yönetici":"Üye";
-
-    status.style.cssText=
-      "font-size:12px;color:"+(p.is_admin?"#ffbf6b":"#a29cc0");
-
-    row.append(name,status);
-    box.appendChild(row);
-  });
-
-  const refresh=el("button","btn");
-  refresh.textContent="Listeyi yenile";
-  refresh.style.marginTop="16px";
-  refresh.onclick=openAdmin;
-  box.appendChild(refresh);
-}
-
-$("adminBtn").onclick=openAdmin;
-
-$("closeAdmin").onclick=()=>{
-  $("adminModal").style.display="none";
-};
-
-$("adminModal").onclick=e=>{
-  if(e.target===$("adminModal"))
-    $("adminModal").style.display="none";
-};
-
 function stop(){teardownVoice();chv={};vstate={};me=null;cur=null;msgs=[];profs={};$("app").style.display="none";$("auth").style.display="grid";db.removeAllChannels()}
 function updMe(){const a=av(me.id,36);const w=$("meav");w.textContent="";w.appendChild(a);const d=el("span","dot");w.appendChild(d);$("mename").textContent=nm(me.id)}
 
