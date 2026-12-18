@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#17142a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Langonacord">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/svg+xml" href="data:,">
 <style>
 :root{--night:#17142a;--s1:#1e1a35;--s2:#272142;--s3:#332b55;--tx:#ece9f7;--mut:#a29cc0;--orchid:#b48cff;--lamp:#ffbf6b;--ok:#6fd39a;--red:#ff7a8a;--mine:#5340a8;--line:rgba(180,140,255,.1);--head:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;color-scheme:dark}
@@ -354,6 +360,9 @@ body.nav #scrim,body.memo #scrim{display:block}
 .rc.on{border-color:var(--lamp);box-shadow:0 0 0 3px rgba(255,191,107,.14)}
 .rc span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .rc svg{color:var(--lamp)}
+@media(max-width:900px){input,textarea{font-size:16px}}
+body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused!important}
+body.idle .av.sp{animation-play-state:running!important}
 </style>
 </head>
 <body>
@@ -450,7 +459,7 @@ body.nav #scrim,body.memo #scrim{display:block}
     <div><button class="btn" id="pick"><span style="display:inline-flex;gap:8px;align-items:center"><span data-ic="cam"></span>Fotoğraf seç</span></button>
     <input type="file" id="file" accept="image/*" hidden></div></div>
   <div><label for="uname">Kullanıcı adı</label><input type="text" id="uname" maxlength="24"></div>
-  <label class="chk"><input type="checkbox" id="sfxc"> Bildirim sesleri (odaya giriş/çıkış bip sesleri)</label>
+  <label class="chk"><input type="checkbox" id="sfxc"> Bildirimler ve sesler (odaya biri girince bildirim, bip sesleri)</label>
   <div id="merr" style="color:#f38688;font-size:13px;min-height:16px"></div>
   <div class="row"><button class="btn ghost" id="mcancel">Vazgeç</button><button class="btn" id="msave">Kaydet</button></div>
 </div></div>
@@ -526,7 +535,7 @@ $("out").onclick=()=>db.auth.signOut();
 
 /* ---- başlangıç ---- */
 async function start(user){
-  me=user;$("auth").style.display="none";$("app").style.display="flex";$("app").classList.add("enter");
+  me=user;$("auth").style.display="none";$("app").style.display="flex";$("app").classList.add("enter");loginAt=Date.now();joinsInit=false;prevIn={};if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();
   const{data}=await db.from("profiles").select("id,username,avatar_url,is_admin");(data||[]).forEach(p=>profs[p.id]=p);
   updMe();members();await loadChans();
   db.channel("kanallar").on("postgres_changes",{event:"*",schema:"public",table:"channels"},async()=>{await loadChans()}).subscribe();
@@ -670,12 +679,15 @@ function watch(stream,id){try{actx=actx||new (window.AudioContext||window.webkit
   const iv=setInterval(()=>{an.getByteTimeDomainData(buf);let t=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;t+=v*v}setSpeak(id,Math.sqrt(t/buf.length)>0.04)},150);
   return()=>{clearInterval(iv);try{src.disconnect()}catch(e){}setSpeak(id,false)}}catch(e){return()=>{}}}
 function sendSig(room,to,type,data){chv[room].send({type:"broadcast",event:"sig",payload:{from:me.id,to,type,data}})}
-function mkPeer(id,room){const pc=new RTCPeerConnection(ICE),P={pc,pending:[],audio:null,stop:null};peers[id]=P;
+function mkPeer(id,room){const pc=new RTCPeerConnection(ICE),P={pc,t0:Date.now(),pending:[],audio:null,stop:null};peers[id]=P;
   (outStream||localStream).getTracks().forEach(t=>pc.addTrack(t,outStream||localStream));
   pc.onicecandidate=e=>{if(e.candidate)sendSig(room,id,"ice",e.candidate)};
   pc.ontrack=e=>{if(P.audio)return;const a=new Audio();a.autoplay=true;a.playsInline=true;a.srcObject=e.streams[0];P.audio=a;applyVol(id);
     a.play().catch(()=>{});P.stop=watch(e.streams[0],id)};
-  pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed")closePeer(id)};
+  pc.onconnectionstatechange=()=>{if(peers[id]!==P)return;const st=pc.connectionState;
+    if(st==="connected"){clearTimeout(P.dt);return}
+    if(st==="failed"||st==="closed"){closePeer(id);setTimeout(()=>{if(joined&&joined.id===room)onSync(room)},1500)}
+    else if(st==="disconnected"){clearTimeout(P.dt);P.dt=setTimeout(()=>{if(peers[id]===P&&pc.connectionState!=="connected"){closePeer(id);if(joined&&joined.id===room)onSync(room)}},6000)}};
   return P}
 function applyVol(id){const P=peers[id];if(!P||!P.audio)return;const o=getVol(id);P.audio.volume=Math.max(0,Math.min(1,o.v/100));P.audio.muted=deaf||o.m}
 function setVol(id,o){vols[id]=Object.assign({},getVol(id),o);try{localStorage.setItem("lc_vols",JSON.stringify(vols))}catch(e){}applyVol(id)}
@@ -692,7 +704,7 @@ async function onSig(room,p){
     else if(p.type==="ice"&&P){if(P.pc.remoteDescription){try{await P.pc.addIceCandidate(p.data)}catch(e){}}else P.pending.push(p.data)}
   }catch(e){console.warn("ses sinyal hatası",e)}}
 function inMeta(st,id){return((st&&st[id])||[]).find(m=>m&&m.in)||null}
-function onSync(room){const st=chv[room]?chv[room].presenceState():{};vstate[room]=st;
+function onSync(room){const st=chv[room]?chv[room].presenceState():{};vstate[room]=st;checkJoins();
   ensure(Object.keys(st)).then(renderVoice);renderVoice();
   if(!joined||joined.id!==room)return;const mine=inMeta(st,me.id);if(!mine)return;
   const ids=Object.keys(st).filter(i=>i!==me.id&&inMeta(st,i));
@@ -845,13 +857,14 @@ function logoSvg(u,k){const a=k==null,o1=a?"":' stroke-dashoffset="'+(-k*100).to
   '<path'+(a?' class="runner"':'')+' '+P+' stroke="#ffbf6b" stroke-width="6" pathLength="100" stroke-dasharray="14 186" filter="url(#f'+u+')"'+o2+'/>'+
   '<path'+(a?' class="runner"':'')+' '+P+' stroke="#fff3d6" stroke-width="3" pathLength="100" stroke-dasharray="14 186"'+o2+'/></svg>'}
 document.querySelectorAll(".logo,.mark").forEach((e,i)=>{e.innerHTML=logoSvg("p"+i)});
-(function(){const link=document.querySelector('link[rel="icon"]');if(!link)return;const N=24,fr=[];
+(function(){const link=document.querySelector('link[rel="icon"]');if(!link||window.lcDesktop)return;const N=24,fr=[];
   for(let i=0;i<N;i++)fr.push("data:image/svg+xml,"+encodeURIComponent(logoSvg("f",i/N)));let k=0;link.href=fr[0];setInterval(()=>{k=(k+1)%N;link.href=fr[k]},90)})();
 function updJump(){const b=$("msgs");$("jump").classList.toggle("on",b.scrollHeight-b.scrollTop-b.clientHeight>320)}
 $("msgs").addEventListener("scroll",updJump);
 $("jump").onclick=()=>{const b=$("msgs");b.scrollTo({top:b.scrollHeight,behavior:"smooth"})};
 document.addEventListener("pointermove",e=>{const t=e.target.closest&&e.target.closest(".ch,.vr,.mb,.qi");if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty("--mx",(e.clientX-r.left)+"px");t.style.setProperty("--my",(e.clientY-r.top)+"px")});
 $("navb").onclick=()=>document.body.classList.toggle("nav");
+$("app").appendChild($("scrim"));
 $("scrim").onclick=()=>document.body.classList.remove("nav","memo");
 document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".btn,.send,.ib,.ch,.vr");if(!t)return;
   const r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,sp=el("span","rip");
@@ -871,6 +884,7 @@ try{keymap=JSON.parse(localStorage.getItem("lc_keys")||"{}");bridgeOn=localStora
 const saveKeys=()=>{try{localStorage.setItem("lc_keys",JSON.stringify(keymap))}catch(e){}};
 const keyOf=id=>Object.keys(keymap).find(k=>keymap[k]===id);
 function playKey(n){const sd=sounds.find(x=>x.id===keymap[n]);if(sd)playSound(sd)}
+if(window.lcDesktop){lcDesktop.onKey(playKey);lcDesktop.onState(on=>toast(on?"Numpad kısayolları açık":"Numpad kısayolları kapalı"))}
 function connectBridge(){if(!bridgeOn||bridgeWs)return;
   try{const w=new WebSocket("ws://127.0.0.1:8765");bridgeWs=w;
     w.onopen=()=>{bridgeOk=true;renderSnd()};
@@ -904,6 +918,7 @@ function renderSnd(){const box=$("snd");box.textContent="";
     grid.appendChild(b)});
   box.appendChild(grid);
   const ft=el("div","bridge"),st=el("span"),bt=el("button","btn ghost");
+  if(window.lcDesktop){st.textContent="Oyun içi kısayol: uygulamada hazır (Scroll Lock aç/kapat)";st.className="ok";ft.appendChild(st);box.appendChild(ft);return}
   st.textContent=!bridgeOn?"Oyun içi kısayol: kapalı":(bridgeOk?"Oyun içi kısayol: bağlı":"Oyun içi kısayol: program aranıyor...");
   st.className=bridgeOk?"ok":"";bt.textContent=bridgeOn?"Kapat":"Aç";bt.onclick=()=>setBridge(!bridgeOn);ft.append(st,bt);box.appendChild(ft)}
 function openSndForm(){$("sname").value="";$("semo").value="🔊";$("sfile").value="";$("serr").textContent="";$("smodal").classList.add("on");$("snd").classList.remove("on")}
@@ -1014,6 +1029,26 @@ async function runCmd(text){const m=/^\/([a-zA-Zçğıöşü]+)\s*([\s\S]*)$/.ex
     else if(c==="clear"){if(!isAdmin()){toast("Bu komut sadece yönetici içindir");return true}await db.from("music_queue").delete().neq("id",0);await say("🧹 Müzik sırası temizlendi")}
   }catch(e){toast(e.message||String(e))}
   return true}
+
+/* ---- sesli oda: bağlantı bekçisi (kopanları kendiliğinden yeniden bağlar) ---- */
+setInterval(()=>{if(!joined||!chv[joined.id])return;const now=Date.now();
+  Object.keys(peers).forEach(id=>{const P=peers[id];if(P&&P.pc.connectionState!=="connected"&&now-P.t0>15000)closePeer(id)});
+  onSync(joined.id)},10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined)onSync(joined.id)});
+
+/* ---- odaya giriş bildirimi ve arka plan tasarrufu ---- */
+let loginAt=0,joinsInit=false,prevIn={};
+function notifyJoin(id,room){if(!sfxOn||!("Notification" in window)||Notification.permission!=="granted")return;
+  if(document.hasFocus()&&!document.hidden)return;
+  const r=ROOMS.find(x=>x.id===room);
+  try{new Notification(nm(id)+" sesli odaya girdi",{body:r?r.name:"",icon:"icon-192.png",tag:"join-"+id})}catch(e){}}
+function checkJoins(){if(!me)return;const now={};
+  ROOMS.forEach(r=>{const st=vstate[r.id]||{};Object.keys(st).forEach(id=>{if(inMeta(st,id))now[id]=r.id})});
+  if(Date.now()-loginAt<6000){prevIn=now;return}
+  Object.keys(now).forEach(id=>{if(id!==me.id&&prevIn[id]!==now[id]&&!(joined&&joined.id===now[id]))notifyJoin(id,now[id])});
+  prevIn=now}
+(function(){const set=()=>document.body.classList.toggle("idle",document.hidden||!document.hasFocus());
+  window.addEventListener("blur",set);window.addEventListener("focus",set);document.addEventListener("visibilitychange",set);set()})();
 
 /* ---- profil ayarları ---- */
 function resize(file,size){return new Promise((res,rej)=>{const img=new Image();
