@@ -367,6 +367,13 @@ body.idle .av.sp{animation-play-state:running!important}
 #mbox option{background:#1e1a35}
 #micbar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}
 #micbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--lamp));transition:width .08s}
+#watch{position:fixed;right:24px;bottom:96px;width:min(520px,calc(100vw - 32px));background:rgba(20,16,40,.96);border:1px solid var(--line);border-radius:16px;overflow:hidden;z-index:9;display:none;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#watch.on{display:block;animation:emo .24s var(--spring);transform-origin:bottom right}
+#watch .wh{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;font-size:13px}
+#watch .wh b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wv{display:block;width:100%;max-height:60vh;background:#000}
+#mprog{display:none;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin-top:12px;margin-bottom:0}
+#mseek{flex:1;accent-color:var(--orchid)}
 </style>
 </head>
 <body>
@@ -388,11 +395,12 @@ body.idle .av.sp{animation-play-state:running!important}
     <div class="brand"><div class="mark"></div><div class="word">Langonacord</div></div>
     <div class="sec"><span>Yazı odaları</span><button class="ib" id="addch" title="Oda ekle" data-ic="plus"></button></div>
     <div id="chs"></div>
-    <div class="sec"><span>Ses odaları</span></div>
+    <div class="sec"><span>Ses odaları</span><button class="ib" id="addroom" title="Sesli oda ekle" data-ic="plus" style="display:none"></button></div>
     <div id="vch"></div>
     <div id="vp"><div class="t"><b>Ses bağlı</b><span id="vname"></span></div>
       <button class="ib" id="vm" title="Mikrofonu kapat / aç"></button>
       <button class="ib" id="vd" title="Sesi kapat / aç" data-ic="headphones"></button>
+      <button class="ib" id="vs" title="Ekran paylaş" data-ic="screen"></button>
       <button class="ib" id="vc" title="Arkadaşları sesli odaya çağır" data-ic="bell"></button>
       <button class="ib red" id="vl" title="Sesten ayrıl" data-ic="out"></button></div>
     <div id="me">
@@ -427,10 +435,13 @@ body.idle .av.sp{animation-play-state:running!important}
         <div id="mnow2"></div>
         <div class="mctl">
           <button class="btn" id="mlisten">Dinlemeye katıl</button>
+          <button class="ib" id="mback" title="10 saniye geri" data-ic="back10"></button>
           <button class="ib" id="mpp" title="Çal / duraklat"></button>
+          <button class="ib" id="mfwd" title="10 saniye ileri" data-ic="fwd10"></button>
           <button class="ib" id="mnext" title="Sıradaki şarkı" data-ic="skip"></button>
         </div>
       </div>
+      <div id="mprog"><span id="mt1">0:00</span><input type="range" id="mseek" min="0" max="1000" value="0"><span id="mt2">0:00</span></div>
       <div class="madd"><input id="murl" placeholder="YouTube linkini yapıştır" autocomplete="off"><button class="btn" id="madd">Sıraya ekle</button></div>
       <div id="mq"></div>
       <div class="msec"><h4>Radyo</h4><div id="radios" class="rgrid"></div></div>
@@ -449,6 +460,7 @@ body.idle .av.sp{animation-play-state:running!important}
         <div class="mini"><button class="ib" id="mp2" title="Çal / duraklat"></button><button class="ib" id="mn2" title="Sıradaki şarkı" data-ic="skip"></button><input type="range" id="vol" min="0" max="100" value="60" title="Müzik sesi"></div></div>
     </div>
 <div id="scrim"></div>
+<div id="watch"><div class="wh"><b id="wtitle"></b><button class="ib" id="wfs" title="Tam ekran" data-ic="screen"></button><button class="ib red" id="wx" title="Kapat" data-ic="x"></button></div><video id="wv" autoplay playsinline muted></video></div>
 <div id="smodal"><div id="sbox"><h3>Ses ekle</h3>
   <div><label for="sfile">Ses dosyası (en fazla 1 MB ve 10 saniye)</label><input type="file" id="sfile" accept="audio/*"></div>
   <div><label for="sname">İsim</label><input type="text" id="sname" maxlength="24" placeholder="Örn. Bruh"></div>
@@ -466,6 +478,8 @@ body.idle .av.sp{animation-play-state:running!important}
   <div><label for="uname">Kullanıcı adı</label><input type="text" id="uname" maxlength="24"></div>
   <div><label for="micsel">Mikrofon</label><select id="micsel"></select><div id="micbar"><i></i></div></div>
   <div><label for="spksel">Hoparlör / kulaklık (ses ve ses paneli)</label><select id="spksel"></select></div>
+  <label class="chk"><input type="checkbox" id="pttc"> Bas-konuş kullan (tuşa basılı tutunca mikrofon açılır)</label>
+  <div id="pttrow" class="volrow" style="display:none"><button class="btn ghost" id="pttk" style="padding:6px 12px">Tuş seç</button><span id="ptts" style="flex:1;text-align:left;color:var(--tx)"></span></div>
   <label class="chk"><input type="checkbox" id="sfxc"> Bildirimler ve sesler (odaya biri girince bildirim, bip sesleri)</label>
   <div id="merr" style="color:#f38688;font-size:13px;min-height:16px"></div>
   <div class="row"><button class="btn ghost" id="mcancel">Vazgeç</button><button class="btn" id="msave">Kaydet</button></div>
@@ -495,6 +509,10 @@ volume:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 
 clip:'<path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
 send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
 wave:'<path d="M3 12h0M7 8v8M11 4v16M15 7v10M19 10v4"/>',
+screen:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',
+back10:'<path d="M11 19 2 12l9-7zM22 19l-9-7 9-7z"/>',
+fwd10:'<path d="M13 19l9-7-9-7zM2 19l9-7-9-7z"/>',
 bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
 menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
 down:'<path d="M12 5v14M5 12l7 7 7-7"/>',
@@ -556,8 +574,8 @@ async function start(user){
   pc.on("presence",{event:"sync"},()=>{online=new Set(Object.keys(pc.presenceState()));members()})
     .on("broadcast",{event:"call"},({payload})=>onCall(payload))
     .subscribe(async s=>{if(s==="SUBSCRIBED")await pc.track({at:Date.now()})});
-  ROOMS.forEach(r=>{const c=db.channel("voice-"+r.id,{config:{presence:{key:me.id}}});chv[r.id]=c;
-    c.on("presence",{event:"sync"},()=>onSync(r.id)).on("broadcast",{event:"sig"},({payload})=>onSig(r.id,payload)).subscribe(async st=>{if(st==="SUBSCRIBED")await c.track(joined&&joined.id===r.id?{at:joined.at,muted,in:true}:{in:false,at:0,muted:false})})});
+  await loadRooms();
+  db.channel("odalar").on("postgres_changes",{event:"*",schema:"public",table:"voice_rooms"},()=>loadRooms()).subscribe();
   renderVoice();
   await loadMusic();
   loadSounds();connectBridge();loadPlaylists();
@@ -691,7 +709,7 @@ function sendSig(room,to,type,data){chv[room].send({type:"broadcast",event:"sig"
 function mkPeer(id,room){const pc=new RTCPeerConnection(ICE),P={pc,t0:Date.now(),pending:[],audio:null,stop:null};peers[id]=P;
   (outStream||localStream).getTracks().forEach(t=>pc.addTrack(t,outStream||localStream));
   pc.onicecandidate=e=>{if(e.candidate)sendSig(room,id,"ice",e.candidate)};
-  pc.ontrack=e=>{if(P.audio)return;const a=new Audio();a.autoplay=true;a.playsInline=true;a.srcObject=e.streams[0];P.audio=a;applyVol(id);applySink1(a);
+  pc.ontrack=e=>{if(e.track.kind==="video"){P.video=e.streams[0]||new MediaStream([e.track]);if(watching===id)attachWatch(P);return}if(P.audio)return;const a=new Audio();a.autoplay=true;a.playsInline=true;a.srcObject=e.streams[0];P.audio=a;applyVol(id);applySink1(a);
     a.play().catch(()=>{});P.stop=watch(e.streams[0],id)};
   pc.onconnectionstatechange=()=>{if(peers[id]!==P)return;const st=pc.connectionState;
     if(st==="connected"){clearTimeout(P.dt);return}
@@ -700,7 +718,7 @@ function mkPeer(id,room){const pc=new RTCPeerConnection(ICE),P={pc,t0:Date.now()
   return P}
 function applyVol(id){const P=peers[id];if(!P||!P.audio)return;const o=getVol(id);P.audio.volume=Math.max(0,Math.min(1,o.v/100));P.audio.muted=deaf||o.m}
 function setVol(id,o){vols[id]=Object.assign({},getVol(id),o);try{localStorage.setItem("lc_vols",JSON.stringify(vols))}catch(e){}applyVol(id)}
-function closePeer(id){const P=peers[id];if(!P)return;delete peers[id];
+function closePeer(id){const P=peers[id];if(!P)return;delete peers[id];if(watching===id){watching=null;hideWatch()}
   if(P.stop)P.stop();if(P.audio){P.audio.srcObject=null}try{P.pc.close()}catch(e){}setSpeak(id,false)}
 async function flush(P){for(const c of P.pending.splice(0)){try{await P.pc.addIceCandidate(c)}catch(e){}}}
 async function callPeer(id,room){const P=mkPeer(id,room);const o=await P.pc.createOffer();await P.pc.setLocalDescription(o);sendSig(room,id,"offer",P.pc.localDescription)}
@@ -710,12 +728,16 @@ async function onSig(room,p){
     if(p.type==="offer"){if(P)closePeer(p.from);P=mkPeer(p.from,room);await P.pc.setRemoteDescription(p.data);await flush(P);
       const a=await P.pc.createAnswer();await P.pc.setLocalDescription(a);sendSig(room,p.from,"answer",P.pc.localDescription)}
     else if(p.type==="answer"&&P){await P.pc.setRemoteDescription(p.data);await flush(P)}
+    else if(p.type==="reoffer"&&P){await P.pc.setRemoteDescription(p.data);await flush(P);const a=await P.pc.createAnswer();await P.pc.setLocalDescription(a);sendSig(room,p.from,"reanswer",P.pc.localDescription)}
+    else if(p.type==="reanswer"&&P){await P.pc.setRemoteDescription(p.data);await flush(P)}
+    else if(p.type==="watch"&&P&&screenStream&&!P.vsender){const vt=screenStream.getVideoTracks()[0];if(vt){P.vsender=P.pc.addTrack(vt,screenStream);await renego(p.from);limitBr(P.vsender)}}
+    else if(p.type==="unwatch"&&P&&P.vsender){try{P.pc.removeTrack(P.vsender)}catch(e){}P.vsender=null;await renego(p.from)}
     else if(p.type==="ice"&&P){if(P.pc.remoteDescription){try{await P.pc.addIceCandidate(p.data)}catch(e){}}else P.pending.push(p.data)}
   }catch(e){console.warn("ses sinyal hatası",e)}}
 function inMeta(st,id){return((st&&st[id])||[]).find(m=>m&&m.in)||null}
-function onSync(room){const st=chv[room]?chv[room].presenceState():{};vstate[room]=st;checkJoins();
+function onSync(room){const st=chv[room]?chv[room].presenceState():{};vstate[room]=st;checkJoins();if(watching&&joined&&joined.id===room){const sm=inMeta(st,watching);if(!sm||!sm.share)stopWatch(false)}
   ensure(Object.keys(st)).then(renderVoice);renderVoice();
-  if(!joined||joined.id!==room)return;const mine=inMeta(st,me.id);if(!mine){if(!(joined._rt>Date.now()-4000)){joined._rt=Date.now();chv[room].track({at:joined.at,muted,in:true})}return}
+  if(!joined||joined.id!==room)return;const mine=inMeta(st,me.id);if(!mine){if(!(joined._rt>Date.now()-4000)){joined._rt=Date.now();chv[room].track(myMeta())}return}
   const ids=Object.keys(st).filter(i=>i!==me.id&&inMeta(st,i));
   if(!seenIn){seenIn=true;lastIn=new Set(ids)}
   else{if(ids.some(i=>!lastIn.has(i)))sfx("in");if([...lastIn].some(i=>!ids.includes(i)))sfx("out");lastIn=new Set(ids)}
@@ -726,27 +748,28 @@ async function joinVoice(room){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return alert("Tarayıcın mikrofon erişimini desteklemiyor. Siteyi https ile açtığından emin ol.");
   try{localStream=await getMic()}
   catch(e){return alert("Mikrofona erişilemedi. Tarayıcıdan mikrofon iznini vermen gerekiyor.")}
-  seenIn=false;muted=false;joined={id:room,at:Date.now()};const cx=ensureCtx();micSrc=cx.createMediaStreamSource(localStream);micGain=cx.createGain();mixDest=cx.createMediaStreamDestination();micSrc.connect(micGain);micGain.connect(mixDest);outStream=mixDest.stream;watchMic();stopLocal=watch(outStream,me.id);
+  seenIn=false;muted=false;joined={id:room,at:Date.now()};const cx=ensureCtx();micSrc=cx.createMediaStreamSource(localStream);micGain=cx.createGain();mixDest=cx.createMediaStreamDestination();micSrc.connect(micGain);micGain.connect(mixDest);outStream=mixDest.stream;watchMic();applyMic();stopLocal=watch(outStream,me.id);
   if(actx&&actx.state==="suspended")actx.resume();
-  await chv[room].track({at:joined.at,muted:false,in:true});sfx("join");renderVoice()}
-function teardownVoice(){Object.keys(peers).forEach(closePeer);if(stopLocal){stopLocal();stopLocal=null}
+  await chv[room].track(myMeta());sfx("join");renderVoice()}
+function teardownVoice(){if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null}watching=null;hideWatch();Object.keys(peers).forEach(closePeer);if(stopLocal){stopLocal();stopLocal=null}
   try{if(micSrc)micSrc.disconnect();if(micGain)micGain.disconnect()}catch(e){}micSrc=micGain=mixDest=outStream=null;if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}joined=null;deaf=false;muted=false;seenIn=false;if(me)renderVoice()}
 async function leaveVoice(){const r=joined&&joined.id;if(r)sfx("leave");teardownVoice();if(r&&chv[r])await chv[r].track({in:false,at:0,muted:false})}
-function renderVoice(){const box=$("vch");if(!box)return;box.textContent="";
+function renderVoice(){const box=$("vch");if(!box)return;box.textContent="";if($("addroom"))$("addroom").style.display=isAdmin()?"":"none";
   const mr=el("div","vr"+(view==="music"?" on":""));mr.innerHTML=ic("music",16);const ms=el("span");ms.textContent="Müzik odası";ms.style.flex="1";mr.appendChild(ms);
   if(listening){const dt=el("span");dt.style.cssText="width:8px;height:8px;border-radius:50%;background:var(--lamp);flex:none";mr.appendChild(dt)}
   mr.onclick=()=>showView("music");box.appendChild(mr);
   ROOMS.forEach(r=>{const row=el("div","vr"+(joined&&joined.id===r.id?" on":""));row.innerHTML=ic("volume",16);
-    const s=el("span");s.textContent=r.name;s.style.flex="1";row.appendChild(s);row.onclick=()=>joinVoice(r.id);box.appendChild(row);
+    const s=el("span");s.textContent=r.name;s.style.flex="1";row.appendChild(s);row.onclick=()=>joinVoice(r.id);if(isAdmin()&&ROOMS.length>1){const x=el("button","ib red");x.title="Odayı sil";x.innerHTML=ic("trash",14);x.style.padding="2px";x.onclick=ev=>{ev.stopPropagation();delRoom(r)};row.appendChild(x)}box.appendChild(row);
     const st=vstate[r.id]||{};
     Object.keys(st).filter(id=>inMeta(st,id)).forEach(id=>{const o=inMeta(st,id),u=el("div","vu"),a=av(id,22);if(speaking.has(id))a.classList.add("sp");
       const n=el("span");n.textContent=nm(id);u.append(a,n);if(id!==me.id&&(isAdmin()||peers[id])){u.classList.add("clk");u.onclick=()=>openUser(id)}
+      if((inMeta(st,id)||{}).share){const w=el("button","ib");w.title=id===me.id?"Ekranını paylaşıyorsun":(watching===id?"İzlemeyi bırak":"Yayını izle");w.innerHTML=ic("screen",14);w.style.cssText="padding:2px;color:var(--red)";w.onclick=ev=>{ev.stopPropagation();if(id!==me.id)toggleWatch(id)};u.appendChild(w)}
       if(o.muted){const m=el("span");m.style.flex="none";m.innerHTML=ic("micoff",14);u.appendChild(m)}box.appendChild(u)})});
   $("vp").classList.toggle("on",!!joined);
   if(joined){$("vname").textContent=ROOMS.find(r=>r.id===joined.id).name+" · "+(Object.keys(peers).length+1)+" kişi";
     $("vm").innerHTML=ic(muted?"micoff":"mic");$("vm").style.color=muted?"var(--red)":"";$("vd").style.color=deaf?"var(--red)":""}}
-$("vm").onclick=async()=>{if(!joined)return;muted=!muted;sfx(muted?"mute":"unmute");if(micGain)micGain.gain.value=muted?0:1;
-  await chv[joined.id].track({at:joined.at,muted,in:true});renderVoice()};
+$("vm").onclick=async()=>{if(!joined)return;muted=!muted;sfx(muted?"mute":"unmute");applyMic();
+  await chv[joined.id].track(myMeta());renderVoice()};
 $("vd").onclick=()=>{if(!joined)return;deaf=!deaf;Object.keys(peers).forEach(applyVol);sfx(deaf?"mute":"unmute");renderVoice()};
 $("vl").onclick=leaveVoice;
 
@@ -1015,7 +1038,7 @@ async function cmdPlay(a){if(!a){toast("Kullanım: /play şarkı adı\nveya YouT
     else{const r=await ytSearch(a);v=r.v;t=r.t}
     await queueVideo(v,t);await say("🎵 Sıraya eklendi: "+t)}
   if(!listening&&!isNarrow())startListen()}
-const CMDS=[["/play","şarkı adı, YouTube linki veya liste linki"],["/skip","şarkıyı geç"],["/pause","duraklat"],["/resume","devam ettir"],["/stop","müziği durdur"],["/queue","sırayı göster"],["/radio","radyo aç (örn. /radio power)"],["/list","kayıtlı listeyi sıraya ekle"],["/ses","kendi müzik sesin (0-100)"],["/takim","odadakileri iki takıma böl"],["/roll","zar at (örn. /roll 6)"],["/yazitura","yazı tura at"],["/cagir","arkadaşları sesli odaya çağır"],["/cek","(yönetici) sesli odada olmayan herkesi odana ekle"],["/yardim","komutları göster"]];
+const CMDS=[["/play","şarkı adı, YouTube linki veya liste linki"],["/skip","şarkıyı geç"],["/pause","duraklat"],["/resume","devam ettir"],["/stop","müziği durdur"],["/queue","sırayı göster"],["/radio","radyo aç (örn. /radio power)"],["/list","kayıtlı listeyi sıraya ekle"],["/ses","kendi müzik sesin (0-100)"],["/takim","odadakileri iki takıma böl"],["/roll","zar at (örn. /roll 6)"],["/yazitura","yazı tura at"],["/cagir","arkadaşları sesli odaya çağır"],["/cek","(yönetici) sesli odada olmayan herkesi odana ekle"],["/ileri","müzikte ileri sar (örn. /ileri 30)"],["/geri","müzikte geri sar (örn. /geri 15)"],["/git","müzikte şu ana git (örn. /git 1:30)"],["/yardim","komutları göster"]];
 function hideCmds(){$("cmds").classList.remove("on")}
 $("in").addEventListener("input",()=>{const v=$("in").value,box=$("cmds");if(v[0]!=="/"||v.includes(" ")){hideCmds();return}
   const list=CMDS.filter(c=>c[0].startsWith(v.toLowerCase()));if(!list.length){hideCmds();return}
@@ -1023,7 +1046,7 @@ $("in").addEventListener("input",()=>{const v=$("in").value,box=$("cmds");if(v[0
     r.onclick=()=>{$("in").value=c[0]+" ";$("in").focus();hideCmds()};box.appendChild(r)});box.classList.add("on")});
 async function runCmd(text){const m=/^\/([a-zA-Zçğıöşü]+)\s*([\s\S]*)$/.exec(text);if(!m)return false;
   const al={p:"play",cal:"play",çal:"play",s:"skip",gec:"skip",geç:"skip",dur:"pause",devam:"resume",sira:"queue",sıra:"queue",liste:"list",r:"radio",radyo:"radio",yardım:"yardim",help:"yardim",temizle:"clear",zar:"roll",yt:"yazitura",takım:"takim",çağır:"cagir",çek:"cek"},c=al[m[1].toLowerCase()]||m[1].toLowerCase(),a=m[2].trim();
-  if(!["play","skip","pause","resume","stop","queue","radio","list","ses","yardim","clear","takim","roll","yazitura","cagir","cek"].includes(c))return false;
+  if(!["play","skip","pause","resume","stop","queue","radio","list","ses","yardim","clear","takim","roll","yazitura","cagir","cek","ileri","geri","git"].includes(c))return false;
   try{
     if(c==="play")await cmdPlay(a);
     else if(c==="skip"){if(radioOn())await setMState({mode:"queue",playing:false});else nextTrack(mstate.current_id);await say("⏭ Şarkı geçildi")}
@@ -1043,6 +1066,8 @@ async function runCmd(text){const m=/^\/([a-zA-Zçğıöşü]+)\s*([\s\S]*)$/.ex
       for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
       const h=Math.ceil(ids.length/2);await say("🎲 Takımlar\n🔵 Takım 1: "+ids.slice(0,h).map(nm).join(", ")+"\n🔴 Takım 2: "+ids.slice(h).map(nm).join(", "))}
     else if(c==="cagir"){await callFriends()}
+    else if(c==="ileri"||c==="geri"){const n=parseInt(a,10)||10;seekTo(posNow()+(c==="ileri"?n:-n))}
+    else if(c==="git"){const m2=/^(\d+):(\d{1,2})$/.exec(a),t=m2?(+m2[1])*60+(+m2[2]):parseInt(a,10);if(isNaN(t)){toast("Kullanım: /git 1:30");return true}seekTo(t)}
     else if(c==="cek"){if(!isAdmin()){toast("Bu komut sadece yönetici içindir");return true}
       if(!joined){toast("Önce bir sesli odaya gir");return true}
       const inRoom=new Set();ROOMS.forEach(r=>{const st=vstate[r.id]||{};Object.keys(st).forEach(i=>{if(inMeta(st,i))inRoom.add(i)})});
@@ -1118,6 +1143,84 @@ function onCall(p){if(!p||!me||p.from===me.id||!ROOMS.some(r=>r.id===p.room)||(j
   const r=ROOMS.find(x=>x.id===p.room);sfx("in");toast("📣 "+nm(p.from)+" seni "+r.name+" odasına çağırıyor");notify(nm(p.from)+" seni çağırıyor",r.name+" sesli odasına gel")}
 $("vc").onclick=callFriends;
 
+/* ---- yöneticinin sesli odaları ---- */
+const myMeta=()=>({at:joined.at,muted,in:true,share:!!screenStream});
+function mkRoomChan(r){if(chv[r.id])return;const c=db.channel("voice-"+r.id,{config:{presence:{key:me.id}}});chv[r.id]=c;
+  c.on("presence",{event:"sync"},()=>onSync(r.id)).on("broadcast",{event:"sig"},({payload})=>onSig(r.id,payload))
+   .subscribe(async st=>{if(st==="SUBSCRIBED")await c.track(joined&&joined.id===r.id?myMeta():{in:false,at:0,muted:false})})}
+async function loadRooms(){let list=null;
+  try{const{data}=await db.from("voice_rooms").select("id,name").order("created_at");if(data&&data.length)list=data}catch(e){}
+  if(!list)list=[{id:"genel-ses",name:"Genel Ses"},{id:"oyun-ses",name:"Oyun Ses"}];
+  const ids=new Set(list.map(r=>r.id));
+  for(const id of Object.keys(chv)){if(!ids.has(id)){if(joined&&joined.id===id)await leaveVoice();try{db.removeChannel(chv[id])}catch(e){}delete chv[id];delete vstate[id]}}
+  ROOMS.length=0;list.forEach(r=>ROOMS.push({id:r.id,name:r.name}));ROOMS.forEach(mkRoomChan);renderVoice()}
+$("addroom").onclick=async()=>{const n=prompt("Yeni sesli oda adı:");if(!n||!n.trim())return;const name=n.trim().slice(0,24);
+  let id=name.toLowerCase().replace(/ç/g,"c").replace(/ğ/g,"g").replace(/ı/g,"i").replace(/ö/g,"o").replace(/ş/g,"s").replace(/ü/g,"u").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,18)||"oda";
+  id+="-"+Math.random().toString(36).slice(2,5);
+  const{error}=await db.from("voice_rooms").insert({id,name});if(error)alert("Oda eklenemedi: "+error.message)};
+async function delRoom(r){if(!confirm('"'+r.name+'" sesli odası silinsin mi?'))return;const{error}=await db.from("voice_rooms").delete().eq("id",r.id);if(error)alert("Silinemedi: "+error.message)}
+
+/* ---- ekran paylaşımı ---- */
+let screenStream=null,watching=null,shareQ=null;
+const SHARE_Q={"720p · 30 fps":{w:1280,h:720,f:30,br:2500000},"1080p · 30 fps":{w:1920,h:1080,f:30,br:5000000},"1080p · 60 fps":{w:1920,h:1080,f:60,br:8000000}};
+async function updMeta(){if(joined&&chv[joined.id])await chv[joined.id].track(myMeta())}
+function openShare(){if(!joined){toast("Önce bir sesli odaya gir");return}
+  const box=$("aacts");box.textContent="";const h=$("atitle");h.textContent="Ekran paylaş";h.style.cssText="";
+  const add=(label,fn,red)=>{const b=el("button","btn ghost aa"+(red?" dng":""));b.textContent=label;b.onclick=async()=>{$("amodal").classList.remove("on");try{await fn()}catch(e){toast("Paylaşım başlatılamadı: "+(e.name==="NotAllowedError"?"izin verilmedi":(e.message||e)))}};box.appendChild(b)};
+  if(screenStream)add("Paylaşımı durdur",stopShare,true);else{Object.keys(SHARE_Q).forEach(k=>add(k,()=>startShare(SHARE_Q[k])))}
+  $("amodal").classList.add("on")}
+async function startShare(q){
+  const st=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.f}},audio:false});
+  const vt=st.getVideoTracks()[0];if(!vt)return;try{vt.contentHint="motion"}catch(e){}
+  screenStream=st;shareQ=q;vt.onended=()=>stopShare();
+  await updMeta();renderVoice();toast("🔴 Ekran paylaşılıyor. İzlemek isteyenler sana bağlanır")}
+async function stopShare(){if(!screenStream)return;const st=screenStream;screenStream=null;st.getTracks().forEach(t=>t.stop());
+  for(const id of Object.keys(peers)){const P=peers[id];if(P&&P.vsender){try{P.pc.removeTrack(P.vsender)}catch(e){}P.vsender=null;await renego(id).catch(()=>{})}}
+  await updMeta();renderVoice()}
+async function renego(id,n){const P=peers[id];if(!P||!joined)return;
+  if(P.pc.signalingState!=="stable"){if((n||0)<8)setTimeout(()=>renego(id,(n||0)+1),600);return}
+  const o=await P.pc.createOffer();await P.pc.setLocalDescription(o);sendSig(joined.id,id,"reoffer",P.pc.localDescription)}
+function limitBr(sd){try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=shareQ.br;pr.encodings[0].maxFramerate=shareQ.f;pr.degradationPreference="maintain-framerate";sd.setParameters(pr)}catch(e){}}
+function toggleWatch(id){if(!peers[id]){toast("İzlemek için önce o sesli odaya gir");return}
+  if(watching===id){stopWatch(true);return}if(watching)stopWatch(true);
+  watching=id;sendSig(joined.id,id,"watch");$("wtitle").textContent=nm(id)+" ekranını paylaşıyor";$("watch").classList.add("on");attachWatch(peers[id]);renderVoice()}
+function stopWatch(tell){const id=watching;watching=null;hideWatch();if(tell&&id&&peers[id]&&joined)sendSig(joined.id,id,"unwatch");renderVoice()}
+function attachWatch(P){if(P&&P.video)$("wv").srcObject=P.video}
+function hideWatch(){$("watch").classList.remove("on");$("wv").srcObject=null}
+$("vs").onclick=openShare;$("wx").onclick=()=>stopWatch(true);$("wfs").onclick=()=>{const v=$("wv");if(v.requestFullscreen)v.requestFullscreen()};
+
+/* ---- müzikte ileri/geri sarma ---- */
+const fmtT=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+const ytDur=()=>listening&&ytp&&ytp.getDuration?(ytp.getDuration()||0):0;
+let seeking=false;
+function seekTo(sec){if(radioOn()||!mstate.current_id)return;setMState({position:Math.max(0,sec),playing:mstate.playing})}
+$("mback").onclick=()=>seekTo(posNow()-10);$("mfwd").onclick=()=>seekTo(posNow()+10);
+$("mseek").addEventListener("input",()=>{seeking=true;$("mt1").textContent=fmtT($("mseek").value/1000*ytDur())});
+$("mseek").addEventListener("change",()=>{const d=ytDur();seeking=false;if(d>0)seekTo($("mseek").value/1000*d)});
+setInterval(()=>{if(view!=="music"||document.hidden)return;const on=!radioOn()&&!!mstate.current_id;$("mprog").style.display=on?"flex":"none";if(!on)return;
+  const d=ytDur(),c=listening&&ytp&&ytp.getCurrentTime&&d>0?ytp.getCurrentTime():posNow();
+  $("mt2").textContent=d>0?fmtT(d):"--:--";$("mseek").disabled=!(d>0);if(!seeking){$("mt1").textContent=fmtT(c);if(d>0)$("mseek").value=Math.min(1000,c/d*1000)}},500);
+
+/* ---- bas-konuş ---- */
+let pttOn=false,pttDown=false,pttKey=null,pttTimer=null,pttHasKey=false;
+try{pttOn=localStorage.getItem("lc_ptton")==="1";pttKey=JSON.parse(localStorage.getItem("lc_pttkey")||"null")}catch(e){}
+const pttActive=()=>pttOn&&(window.lcDesktop?pttHasKey:!!(pttKey&&pttKey.dom));
+function applyMic(){if(micGain)micGain.gain.value=(muted||(pttActive()&&!pttDown))?0:1}
+function pttSet(d){clearTimeout(pttTimer);if(d){pttDown=true;applyMic()}else pttTimer=setTimeout(()=>{pttDown=false;applyMic()},220)}
+if(window.lcDesktop&&lcDesktop.onPtt)lcDesktop.onPtt(pttSet);
+if(window.lcDesktop&&lcDesktop.pttGet)lcDesktop.pttGet().then(r=>{pttHasKey=!!(r&&r.available&&r.label);applyMic()}).catch(()=>{});
+document.addEventListener("keydown",e=>{if(window.lcDesktop||!pttOn||!pttKey||!pttKey.dom||e.code!==pttKey.dom||e.repeat)return;const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;pttSet(true)});
+document.addEventListener("keyup",e=>{if(!window.lcDesktop&&pttOn&&pttKey&&pttKey.dom&&e.code===pttKey.dom)pttSet(false)});
+async function loadPttUi(){$("pttc").checked=pttOn;$("pttrow").style.display=pttOn?"flex":"none";
+  if(window.lcDesktop&&lcDesktop.pttGet){const r=await lcDesktop.pttGet().catch(()=>null);
+    $("ptts").textContent=!r||!r.available?"Oyun içi tuş bu sürümde çalışmıyor":(r.label||"Tuş seçilmedi");pttHasKey=!!(r&&r.available&&r.label)}
+  else $("ptts").textContent=pttKey&&pttKey.dom?pttKey.label:"Tuş seçilmedi (sadece sekme açıkken çalışır)"}
+$("pttc").onchange=()=>{pttOn=$("pttc").checked;try{localStorage.setItem("lc_ptton",pttOn?"1":"0")}catch(e){}$("pttrow").style.display=pttOn?"flex":"none";applyMic()};
+$("pttk").onclick=async()=>{const sp=$("ptts");sp.textContent="Bir tuşa ya da fare tuşuna bas…";
+  if(window.lcDesktop&&lcDesktop.pttLearn){const r=await lcDesktop.pttLearn();pttHasKey=!!r;sp.textContent=r?r.label:"Seçilmedi, tekrar dene";applyMic();return}
+  const h=e=>{e.preventDefault();document.removeEventListener("keydown",h,true);pttKey={dom:e.code,label:e.code.replace(/^Key/,"")};try{localStorage.setItem("lc_pttkey",JSON.stringify(pttKey))}catch(x){}sp.textContent=pttKey.label;applyMic()};
+  document.addEventListener("keydown",h,true)};
+
 /* ---- profil ayarları ---- */
 function resize(file,size){return new Promise((res,rej)=>{const img=new Image();
   img.onload=()=>{const c=document.createElement("canvas");c.width=c.height=size;const s=Math.min(img.width,img.height);
@@ -1127,7 +1230,7 @@ function resize(file,size){return new Promise((res,rej)=>{const img=new Image();
 function showPrev(url){const w=$("pav");w.textContent="";
   if(url){const d=el("div","av");d.style.width=d.style.height="72px";const i=el("img");i.src=url;d.appendChild(i);w.appendChild(d)}
   else w.appendChild(av(me.id,72))}
-$("setb").onclick=()=>{picked=null;startMeter();$("sfxc").checked=sfxOn;$("uname").value=nm(me.id);$("merr").textContent="";showPrev(null);$("modal").classList.add("on")};
+$("setb").onclick=()=>{picked=null;startMeter();loadPttUi();$("sfxc").checked=sfxOn;$("uname").value=nm(me.id);$("merr").textContent="";showPrev(null);$("modal").classList.add("on")};
 $("mcancel").onclick=()=>$("modal").classList.remove("on");
 $("pick").onclick=()=>$("file").click();
 $("file").onchange=()=>{const f=$("file").files[0];if(f){picked=f;showPrev(URL.createObjectURL(f))}};
