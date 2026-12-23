@@ -382,6 +382,17 @@ body.idle .av.sp{animation-play-state:running!important}
 #qin{width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--s2);color:var(--tx);outline:none}
 #qin:focus{box-shadow:0 0 0 2px var(--orchid)}
 #pttdot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.2);flex:none;transition:background .1s}
+#pmodal{position:fixed;inset:0;background:rgba(10,8,20,.75);display:none;place-items:center;z-index:12}
+#pmodal.on{display:grid;animation:fade .2s}
+#pbox{width:min(720px,94vw);max-height:84vh;overflow:auto;background:rgba(30,26,54,.95);backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+#pmodal.on #pbox{animation:modal .34s var(--spring)}
+#pbox h3{margin:0;font:600 20px var(--head)}
+#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+#pgrid .none{grid-column:1/-1;color:var(--mut);text-align:center;padding:20px}
+.pc{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);cursor:pointer;text-align:left}
+.pc:hover{border-color:var(--orchid)}
+.pc img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
+.pc span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -468,6 +479,7 @@ body.idle .av.sp{animation-play-state:running!important}
         <div class="mini"><button class="ib" id="mp2" title="Çal / duraklat"></button><button class="ib" id="mn2" title="Sıradaki şarkı" data-ic="skip"></button><input type="range" id="vol" min="0" max="100" value="60" title="Müzik sesi"></div></div>
     </div>
 <div id="scrim"></div>
+<div id="pmodal"><div id="pbox"><h3>Neyi paylaşmak istiyorsun?</h3><div id="pgrid"></div><div class="row"><button class="btn ghost" id="pcancel">Vazgeç</button></div></div></div>
 <div id="qmodal"><div id="qbox"><h3 id="qtitle"></h3><input type="text" id="qin" autocomplete="off"><div class="row"><button class="btn ghost" id="qcancel">Vazgeç</button><button class="btn" id="qok">Tamam</button></div></div></div>
 <div id="watch"><div class="wh"><b id="wtitle"></b><button class="ib" id="wfs" title="Tam ekran" data-ic="screen"></button><button class="ib red" id="wx" title="Kapat" data-ic="x"></button></div><video id="wv" autoplay playsinline muted></video></div>
 <div id="smodal"><div id="sbox"><h3>Ses ekle</h3>
@@ -1178,7 +1190,15 @@ function openShare(){if(!joined){toast("Önce bir sesli odaya gir");return}
   const add=(label,fn,red)=>{const b=el("button","btn ghost aa"+(red?" dng":""));b.textContent=label;b.onclick=async()=>{$("amodal").classList.remove("on");try{await fn()}catch(e){toast("Paylaşım başlatılamadı: "+(e.name==="NotAllowedError"?"izin verilmedi":(e.message||e)))}};box.appendChild(b)};
   if(screenStream)add("Paylaşımı durdur",stopShare,true);else{Object.keys(SHARE_Q).forEach(k=>add(k,()=>startShare(SHARE_Q[k])))}
   $("amodal").classList.add("on")}
-async function startShare(q){
+let sharingStart=false;
+async function startShare(q){if(sharingStart)return;sharingStart=true;try{await startShare2(q)}finally{sharingStart=false}}
+function pickSource(){return new Promise(res=>{const m=$("pmodal"),g=$("pgrid");g.textContent="";
+  const ld=el("div","none");ld.textContent="Ekranlar ve pencereler yükleniyor…";g.appendChild(ld);m.classList.add("on");
+  const done=v=>{m.classList.remove("on");res(v)};$("pcancel").onclick=()=>done(null);
+  lcDesktop.shareSources().catch(()=>[]).then(list=>{g.textContent="";
+    if(!list.length){const n=el("div","none");n.textContent="Paylaşılacak bir şey bulunamadı.";g.appendChild(n);return}
+    list.forEach(sd=>{const c=el("button","pc"),im=el("img"),n=el("span");if(sd.thumb)im.src=sd.thumb;im.alt="";n.textContent=sd.name;c.append(im,n);c.onclick=()=>done(sd.id);g.appendChild(c)})})})}
+async function startShare2(q){if(window.lcDesktop&&lcDesktop.shareSources){const sid=await pickSource();if(!sid)return;lcDesktop.sharePick(sid)}
   const st=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.f}},audio:false});
   const vt=st.getVideoTracks()[0];if(!vt)return;try{vt.contentHint="motion"}catch(e){}
   screenStream=st;shareQ=q;vt.onended=()=>stopShare();
