@@ -393,6 +393,29 @@ body.idle .av.sp{animation-play-state:running!important}
 .pc:hover{border-color:var(--orchid)}
 .pc img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
 .pc span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#typing{height:18px;font-size:12px;color:var(--mut);padding:0 10px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ub{margin-left:auto;font-style:normal;font-size:11px;min-width:18px;padding:1px 6px;border-radius:9px;background:var(--lamp);color:#1b1233;text-align:center;font-weight:700}
+.mbn{min-width:0;display:flex;flex-direction:column}
+.mbn small{font-size:11px;color:var(--lamp);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qi.dover{box-shadow:inset 0 2px 0 var(--lamp)}
+.qi[draggable=true]{cursor:grab}
+.aud{grid-column:1/-1;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px}
+.aud div{margin-top:2px;white-space:pre-wrap;word-break:break-word}.aud small{color:var(--mut)}
+#dm{position:fixed;right:24px;bottom:24px;width:340px;max-width:calc(100vw - 32px);height:460px;max-height:70vh;background:rgba(24,20,46,.97);backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:18px;z-index:9;display:none;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden}
+#dm.on{display:flex;animation:emo .24s var(--spring);transform-origin:bottom right}
+#dm .dh{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 12px;border-bottom:1px solid var(--line)}
+#dm .dh b{font-weight:600}#dm .dh .sp{flex:1}
+#dm .dn{font-size:11px;color:var(--mut);padding:6px 12px;background:rgba(255,191,107,.08)}
+#dmm{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+#dmm .none{margin:auto;color:var(--mut);font-size:13px}
+.dmr{display:flex}.dmr.mine{justify-content:flex-end}
+.dmb{max-width:80%;padding:7px 12px;border-radius:16px;background:rgba(255,255,255,.08);white-space:pre-wrap;word-break:break-word}
+.dmr.mine .dmb{background:linear-gradient(135deg,#7459e6,#4c3b9f)}
+#dm .dc{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+#dmin{flex:1;padding:9px 12px;border:0;border-radius:12px;background:var(--s2);color:var(--tx);outline:none}
+#ring{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:rgba(30,26,54,.97);border:1px solid rgba(255,191,107,.5);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#ring.on{display:flex;animation:toast .45s var(--spring)}
+@media(max-width:640px){#dm{right:0;bottom:0;width:100%;max-width:100%;border-radius:18px 18px 0 0}}
 </style>
 </head>
 <body>
@@ -401,6 +424,7 @@ body.idle .av.sp{animation-play-state:running!important}
   <div id="box">
     <h2 id="sub">Tekrar hoş geldin!</h2>
     <div><label for="email">E-posta</label><input id="email" type="email" autocomplete="email"></div>
+    <div id="irow" style="display:none"><label for="inv">Davet kodu</label><input id="inv" autocomplete="off" placeholder="Arkadaşından aldığın kod"></div>
     <div id="urow" style="display:none"><label for="user">Kullanıcı adı</label><input id="user" autocomplete="username"></div>
     <div><label for="pass">Şifre</label><input id="pass" type="password" autocomplete="current-password" placeholder="En az 6 karakter"></div>
     <div id="err"></div>
@@ -414,6 +438,8 @@ body.idle .av.sp{animation-play-state:running!important}
     <div class="brand"><div class="mark"></div><div class="word">Langonacord</div></div>
     <div class="sec"><span>Yazı odaları</span><button class="ib" id="addch" title="Oda ekle" data-ic="plus"></button></div>
     <div id="chs"></div>
+    <div class="sec"><span>Özel mesajlar</span></div>
+    <div id="dml"></div>
     <div class="sec"><span>Ses odaları</span><button class="ib" id="addroom" title="Sesli oda ekle" data-ic="plus" style="display:none"></button></div>
     <div id="vch"></div>
     <div id="vp"><div class="t"><b>Ses bağlı</b><span id="vname"></span></div>
@@ -440,6 +466,7 @@ body.idle .av.sp{animation-play-state:running!important}
       <div id="emo"></div>
       <div id="snd"></div>
       <div id="cmds"></div>
+      <div id="typing"></div>
       <div id="comp">
         <button class="ib" id="clip" title="Resim ekle" data-ic="clip"></button>
         <input id="in" autocomplete="off">
@@ -479,7 +506,11 @@ body.idle .av.sp{animation-play-state:running!important}
         <div class="mini"><button class="ib" id="mp2" title="Çal / duraklat"></button><button class="ib" id="mn2" title="Sıradaki şarkı" data-ic="skip"></button><input type="range" id="vol" min="0" max="100" value="60" title="Müzik sesi"></div></div>
     </div>
 <div id="scrim"></div>
-<div id="pmodal"><div id="pbox"><h3>Neyi paylaşmak istiyorsun?</h3><div id="pgrid"></div><div class="row"><button class="btn ghost" id="pcancel">Vazgeç</button></div></div></div>
+<div id="dm"><div class="dh"><div id="dmav"></div><b id="dmname"></b><span class="sp"></span><button class="ib" id="dmcall" title="Sesli ara" data-ic="phone"></button><button class="ib red" id="dmx" title="Kapat" data-ic="x"></button></div>
+<div class="dn">🔒 Özel sohbet. Yönetici gerekirse bu konuşmayı inceleyebilir.</div><div id="dmm"></div>
+<div class="dc"><input id="dmin" placeholder="Mesaj yaz" autocomplete="off"><button class="send" id="dmsend" data-ic="send"></button></div></div>
+<div id="ring"><b id="ringt"></b><button class="btn" id="ringa">Cevapla</button><button class="btn ghost" id="ringd">Reddet</button></div>
+<div id="pmodal"><div id="pbox"><h3 id="ptitle">Neyi paylaşmak istiyorsun?</h3><div id="pgrid"></div><div class="row"><button class="btn ghost" id="pcancel">Vazgeç</button></div></div></div>
 <div id="qmodal"><div id="qbox"><h3 id="qtitle"></h3><input type="text" id="qin" autocomplete="off"><div class="row"><button class="btn ghost" id="qcancel">Vazgeç</button><button class="btn" id="qok">Tamam</button></div></div></div>
 <div id="watch"><div class="wh"><b id="wtitle"></b><button class="ib" id="wfs" title="Tam ekran" data-ic="screen"></button><button class="ib red" id="wx" title="Kapat" data-ic="x"></button></div><video id="wv" autoplay playsinline muted></video></div>
 <div id="smodal"><div id="sbox"><h3>Ses ekle</h3>
@@ -530,6 +561,7 @@ volume:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 
 clip:'<path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
 send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
 wave:'<path d="M3 12h0M7 8v8M11 4v16M15 7v10M19 10v4"/>',
+phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
 screen:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
 x:'<path d="M18 6 6 18M6 6l12 12"/>',
 back10:'<path d="M11 19 2 12l9-7zM22 19l-9-7 9-7z"/>',
@@ -564,16 +596,16 @@ function when(t){return new Date(t).toLocaleTimeString("tr-TR",{hour:"2-digit",m
 function dayLabel(d){const n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return"Bugün";if(d.toDateString()===y.toDateString())return"Dün";
   return d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:d.getFullYear()===n.getFullYear()?undefined:"numeric"})}
 async function ensure(ids){const need=[...new Set(ids)].filter(i=>i&&!profs[i]);if(!need.length)return;
-  const{data}=await db.from("profiles").select("id,username,avatar_url,is_admin").in("id",need);(data||[]).forEach(p=>profs[p.id]=p)}
+  const{data}=await db.from("profiles").select("id,username,avatar_url,is_admin,join_sound").in("id",need);(data||[]).forEach(p=>profs[p.id]=p)}
 
 /* ---- giriş ---- */
 const err=t=>$("err").textContent=t||"";
-$("swap").onclick=()=>{signup=!signup;$("urow").style.display=signup?"":"none";$("go").textContent=signup?"Kayıt ol":"Giriş yap";
+$("swap").onclick=()=>{signup=!signup;$("urow").style.display=signup?"":"none";$("irow").style.display=signup?"":"none";$("go").textContent=signup?"Kayıt ol":"Giriş yap";
   $("sub").textContent=signup?"Yeni hesap oluştur":"Tekrar hoş geldin!";$("swap").textContent=signup?"Zaten hesabın var mı? Giriş yap":"Hesabın yok mu? Kayıt ol";err()};
 $("go").onclick=async()=>{err();const email=$("email").value.trim(),password=$("pass").value,username=$("user").value.trim();
   if(!email||password.length<6)return err("E-posta ve en az 6 karakterlik şifre gerekli.");
   if(signup){if(username.length<2)return err("Kullanıcı adı en az 2 karakter olmalı.");
-    const{data,error}=await db.auth.signUp({email,password,options:{data:{username}}});
+    const{data,error}=await db.auth.signUp({email,password,options:{data:{username,invite:$("inv").value.trim()}}});
     if(error)return err(error.message);
     if(!data.session)return err("Kayıt tamam. E-postana gelen onay linkine tıkla, sonra giriş yap.")}
   else{const{error}=await db.auth.signInWithPassword({email,password});if(error)err("Giriş başarısız: "+error.message)}};
@@ -583,7 +615,7 @@ $("out").onclick=()=>db.auth.signOut();
 /* ---- başlangıç ---- */
 async function start(user){
   me=user;$("auth").style.display="none";$("app").style.display="flex";$("app").classList.add("enter");loginAt=Date.now();joinsInit=false;prevIn={};if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();
-  const{data}=await db.from("profiles").select("id,username,avatar_url,is_admin");(data||[]).forEach(p=>profs[p.id]=p);
+  const{data}=await db.from("profiles").select("id,username,avatar_url,is_admin,join_sound");(data||[]).forEach(p=>profs[p.id]=p);
   updMe();members();await loadChans();
   db.channel("kanallar").on("postgres_changes",{event:"*",schema:"public",table:"channels"},async()=>{await loadChans()}).subscribe();
   db.channel("profiller").on("postgres_changes",{event:"*",schema:"public",table:"profiles"},p=>{
@@ -594,7 +626,13 @@ async function start(user){
   pc=db.channel("online",{config:{presence:{key:me.id}}});
   pc.on("presence",{event:"sync"},()=>{online=new Set(Object.keys(pc.presenceState()));members()})
     .on("broadcast",{event:"call"},({payload})=>onCall(payload))
-    .subscribe(async s=>{if(s==="SUBSCRIBED")await pc.track({at:Date.now()})});
+    .on("broadcast",{event:"typing"},({payload})=>onTyping(payload))
+    .on("broadcast",{event:"ring"},({payload})=>onRing(payload))
+    .on("broadcast",{event:"ringno"},({payload})=>onRingNo(payload))
+    .subscribe(async s=>{if(s==="SUBSCRIBED")await pc.track({at:Date.now(),game:myGame})});
+  db.channel("tum-mesajlar").on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},p=>{const m=p.new;if(!m||m.user_id===me.id)return;
+    if(m.channel_id===cur&&view==="chat"&&document.hasFocus())return;unread[m.channel_id]=(unread[m.channel_id]||0)+1;renderChans();updTitle()}).subscribe();
+  db.channel("dm").on("postgres_changes",{event:"INSERT",schema:"public",table:"dm_messages"},p=>onDm(p.new)).subscribe();loadDmPeers();
   await loadRooms();
   db.channel("odalar").on("postgres_changes",{event:"*",schema:"public",table:"voice_rooms"},()=>loadRooms()).subscribe();
   renderVoice();
@@ -617,12 +655,12 @@ async function loadChans(){
   renderChans();topbar()}
 function renderChans(){const box=$("chs");box.textContent="";
   chans.forEach(c=>{const r=el("div","ch"+(c.id===cur&&view==="chat"?" on":""));r.innerHTML=ic("hash",16);
-    const s=el("span");s.textContent=c.name;r.appendChild(s);r.onclick=()=>openCh(c.id);box.appendChild(r)})}
+    const s=el("span");s.textContent=c.name;r.appendChild(s);if(unread[c.id]){const b=el("em","ub");b.textContent=unread[c.id];r.appendChild(b)}r.onclick=()=>openCh(c.id);box.appendChild(r)})}
 function topbar(){const c=chans.find(x=>x.id===cur);$("ttl").textContent=c?c.name:"";
   $("in").placeholder=c?"#"+c.name+" odasına mesaj yaz":"Bir oda seç";
   $("delch").style.display=view==="chat"&&c&&(c.created_by===me.id||isAdmin())?"":"none"}
 async function openCh(id){
-  cur=id;msgs=[];$("msgs").dataset.init="";showView("chat");render();
+  cur=id;unread[id]=0;updTitle();msgs=[];Object.keys(typers).forEach(k=>delete typers[k]);renderTyping();$("msgs").dataset.init="";showView("chat");render();
   const{data}=await db.from("messages").select("id,channel_id,user_id,content,image_url,created_at").eq("channel_id",id).order("created_at").limit(200);
   if(cur!==id)return;msgs=data||[];await ensure(msgs.map(m=>m.user_id));render();
   if(msub)db.removeChannel(msub);
@@ -707,9 +745,9 @@ function members(){const box=$("mlist");box.textContent="";
   const on=all.filter(i=>online.has(i)),off=all.filter(i=>!online.has(i));const oc=$("onl");if(oc&&view==="chat")oc.textContent=on.length+" çevrimiçi";
   [["Çevrimiçi",on,true],["Çevrimdışı",off,false]].forEach(([t,list,o])=>{if(!list.length)return;
     const h=el("div","sec");h.textContent=t+" — "+list.length;box.appendChild(h);
-    list.forEach(i=>{const r=el("div","mb "+(o?"on":"off")),n=el("span");n.textContent=nm(i);const w=el("div","avw");w.appendChild(av(i,32));if(o)w.appendChild(el("span","dot"));r.append(w,n);
+    list.forEach(i=>{const r=el("div","mb "+(o?"on":"off")),n=el("span");n.textContent=nm(i);const w=el("div","avw");w.appendChild(av(i,32));if(o)w.appendChild(el("span","dot"));const g=gameOf(i),col=el("div","mbn");col.appendChild(n);if(g){const gs=el("small");gs.textContent="🎮 "+g;col.appendChild(gs)}r.append(w,col);
       if(profs[i]&&profs[i].is_admin){const b=el("em","adm");b.textContent="yönetici";r.appendChild(b)}
-      if(i!==me.id&&(isAdmin()||peers[i])){r.classList.add("clk");r.onclick=()=>openUser(i)}box.appendChild(r)})})}
+      if(i!==me.id){r.classList.add("clk");r.onclick=()=>openUser(i)}box.appendChild(r)})})}
 $("tmem").onclick=()=>{if(isNarrow()){document.body.classList.toggle("memo");document.body.classList.remove("nav");return}const m=$("mem");m.style.display=m.style.display==="none"?"":"none"};
 
 let sfxOn=true;try{sfxOn=localStorage.getItem("lc_sfx")!=="0"}catch(e){}
@@ -730,16 +768,19 @@ function sendSig(room,to,type,data){chv[room].send({type:"broadcast",event:"sig"
 function mkPeer(id,room){const pc=new RTCPeerConnection(ICE),P={pc,t0:Date.now(),pending:[],audio:null,stop:null};peers[id]=P;
   (outStream||localStream).getTracks().forEach(t=>pc.addTrack(t,outStream||localStream));
   pc.onicecandidate=e=>{if(e.candidate)sendSig(room,id,"ice",e.candidate)};
-  pc.ontrack=e=>{if(e.track.kind==="video"){P.video=e.streams[0]||new MediaStream([e.track]);if(watching===id)attachWatch(P);return}if(P.audio)return;const a=new Audio();a.autoplay=true;a.playsInline=true;a.srcObject=e.streams[0];P.audio=a;applyVol(id);applySink1(a);
+  pc.ontrack=e=>{if(e.track.kind==="video"){P.video=e.streams[0]||new MediaStream([e.track]);if(watching===id)attachWatch(P);return}if(e.track.kind==="audio"&&P.audio&&e.streams[0]&&e.streams[0]!==P.audio.srcObject){P.video=e.streams[0];if(watching===id)attachWatch(P);return}if(P.audio)return;const a=new Audio();a.autoplay=true;a.playsInline=true;a.srcObject=e.streams[0];P.audio=a;applyVol(id);applySink1(a);
     a.play().catch(()=>{});P.stop=watch(e.streams[0],id)};
   pc.onconnectionstatechange=()=>{if(peers[id]!==P)return;const st=pc.connectionState;
     if(st==="connected"){clearTimeout(P.dt);return}
     if(st==="failed"||st==="closed"){closePeer(id);setTimeout(()=>{if(joined&&joined.id===room)onSync(room)},1500)}
     else if(st==="disconnected"){setTimeout(()=>{if(peers[id]===P&&pc.connectionState!=="connected")iceRestart(id)},1200);clearTimeout(P.dt);P.dt=setTimeout(()=>{if(peers[id]===P&&pc.connectionState!=="connected"){closePeer(id);if(joined&&joined.id===room)onSync(room)}},6000)}};
   return P}
-function applyVol(id){const P=peers[id];if(!P||!P.audio)return;const o=getVol(id);P.audio.volume=Math.max(0,Math.min(1,o.v/100));P.audio.muted=deaf||o.m}
+function ensureBoost(P){if(P.gain)return;const c=ensureCtx();P.bsrc=c.createMediaStreamSource(P.audio.srcObject);P.gain=c.createGain();P.gain.gain.value=0;P.bsrc.connect(P.gain);P.gain.connect(c.destination)}
+function applyVol(id){const P=peers[id];if(!P||!P.audio)return;const o=getVol(id);
+  if(o.v>100&&!o.m&&!deaf){ensureBoost(P);P.audio.muted=true;P.gain.gain.value=o.v/100}
+  else{if(P.gain)P.gain.gain.value=0;P.audio.volume=Math.max(0,Math.min(1,o.v/100));P.audio.muted=deaf||o.m}}
 function setVol(id,o){vols[id]=Object.assign({},getVol(id),o);try{localStorage.setItem("lc_vols",JSON.stringify(vols))}catch(e){}applyVol(id)}
-function closePeer(id){const P=peers[id];if(!P)return;delete peers[id];if(watching===id){watching=null;hideWatch()}
+function closePeer(id){const P=peers[id];if(!P)return;delete peers[id];try{if(P.bsrc)P.bsrc.disconnect();if(P.gain)P.gain.disconnect()}catch(e){}if(watching===id){watching=null;hideWatch()}
   if(P.stop)P.stop();if(P.audio){P.audio.srcObject=null}try{P.pc.close()}catch(e){}setSpeak(id,false)}
 async function flush(P){for(const c of P.pending.splice(0)){try{await P.pc.addIceCandidate(c)}catch(e){}}}
 async function callPeer(id,room){const P=mkPeer(id,room);P.init=true;const o=await P.pc.createOffer();await P.pc.setLocalDescription(o);sendSig(room,id,"offer",P.pc.localDescription)}
@@ -751,8 +792,8 @@ async function onSig(room,p){
     else if(p.type==="answer"&&P){await P.pc.setRemoteDescription(p.data);await flush(P)}
     else if(p.type==="reoffer"&&P){await P.pc.setRemoteDescription(p.data);await flush(P);const a=await P.pc.createAnswer();await P.pc.setLocalDescription(a);sendSig(room,p.from,"reanswer",P.pc.localDescription)}
     else if(p.type==="reanswer"&&P){await P.pc.setRemoteDescription(p.data);await flush(P)}
-    else if(p.type==="watch"&&P&&screenStream&&!P.vsender){const vt=screenStream.getVideoTracks()[0];if(vt){P.vsender=P.pc.addTrack(vt,screenStream);await renego(p.from);limitBr(P.vsender)}}
-    else if(p.type==="unwatch"&&P&&P.vsender){try{P.pc.removeTrack(P.vsender)}catch(e){}P.vsender=null;await renego(p.from)}
+    else if(p.type==="watch"&&P&&screenStream&&!P.vsender){const vt=screenStream.getVideoTracks()[0];if(vt){P.vsender=P.pc.addTrack(vt,screenStream);const at=screenStream.getAudioTracks()[0];if(at)P.asender=P.pc.addTrack(at,screenStream);await renego(p.from);limitBr(P.vsender)}}
+    else if(p.type==="unwatch"&&P&&P.vsender){try{P.pc.removeTrack(P.vsender);if(P.asender)P.pc.removeTrack(P.asender)}catch(e){}P.vsender=null;P.asender=null;await renego(p.from)}
     else if(p.type==="ice"&&P){if(P.pc.remoteDescription){try{await P.pc.addIceCandidate(p.data)}catch(e){}}else P.pending.push(p.data)}
   }catch(e){console.warn("ses sinyal hatası",e)}}
 function inMeta(st,id){return((st&&st[id])||[]).find(m=>m&&m.in)||null}
@@ -761,7 +802,7 @@ function onSync(room){const st=chv[room]?chv[room].presenceState():{};vstate[roo
   if(!joined||joined.id!==room)return;const mine=inMeta(st,me.id);if(!mine){if(!(joined._rt>Date.now()-4000)){joined._rt=Date.now();chv[room].track(myMeta())}return}
   const ids=Object.keys(st).filter(i=>i!==me.id&&inMeta(st,i));
   if(!seenIn){seenIn=true;lastIn=new Set(ids)}
-  else{if(ids.some(i=>!lastIn.has(i)))sfx("in");if([...lastIn].some(i=>!ids.includes(i)))sfx("out");lastIn=new Set(ids)}
+  else{const nw=ids.filter(i=>!lastIn.has(i));if(nw.length){const js=nw.map(i=>sounds.find(x=>x.id===(profs[i]||{}).join_sound)).find(Boolean);if(js)playSound(js,true);else sfx("in")}if([...lastIn].some(i=>!ids.includes(i)))sfx("out");lastIn=new Set(ids)}
   ids.forEach(id=>{if(peers[id])return;const o=inMeta(st,id);if(mine.at>o.at||(mine.at===o.at&&me.id>id))callPeer(id,room)});
   Object.keys(peers).forEach(id=>{if(!ids.includes(id))closePeer(id)})}
 async function joinVoice(room){
@@ -774,16 +815,17 @@ async function joinVoice(room){
   await chv[room].track(myMeta());sfx("join");renderVoice()}
 function teardownVoice(){if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null}watching=null;hideWatch();Object.keys(peers).forEach(closePeer);if(stopLocal){stopLocal();stopLocal=null}
   try{if(micSrc)micSrc.disconnect();if(micGain)micGain.disconnect()}catch(e){}micSrc=micGain=mixDest=outStream=null;if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}joined=null;deaf=false;muted=false;seenIn=false;if(me)renderVoice()}
-async function leaveVoice(){const r=joined&&joined.id;if(r)sfx("leave");teardownVoice();if(r&&chv[r])await chv[r].track({in:false,at:0,muted:false})}
+async function leaveVoice(){const r=joined&&joined.id;if(r)sfx("leave");teardownVoice();if(r&&chv[r])await chv[r].track({in:false,at:0,muted:false});
+  if(r&&r.startsWith("dm-")){const i=ROOMS.findIndex(x=>x.id===r);if(i>=0)ROOMS.splice(i,1);tempRooms=tempRooms.filter(t=>t.id!==r);try{db.removeChannel(chv[r])}catch(e){}delete chv[r];delete vstate[r];renderVoice()}}
 function renderVoice(){const box=$("vch");if(!box)return;box.textContent="";if($("addroom"))$("addroom").style.display=isAdmin()?"":"none";
   const mr=el("div","vr"+(view==="music"?" on":""));mr.innerHTML=ic("music",16);const ms=el("span");ms.textContent="Müzik odası";ms.style.flex="1";mr.appendChild(ms);
   if(listening){const dt=el("span");dt.style.cssText="width:8px;height:8px;border-radius:50%;background:var(--lamp);flex:none";mr.appendChild(dt)}
   mr.onclick=()=>showView("music");box.appendChild(mr);
   ROOMS.forEach(r=>{const row=el("div","vr"+(joined&&joined.id===r.id?" on":""));row.innerHTML=ic("volume",16);
-    const s=el("span");s.textContent=r.name;s.style.flex="1";row.appendChild(s);row.onclick=()=>joinVoice(r.id);if(isAdmin()&&ROOMS.length>1){const x=el("button","ib red");x.title="Odayı sil";x.innerHTML=ic("trash",14);x.style.padding="2px";x.onclick=ev=>{ev.stopPropagation();delRoom(r)};row.appendChild(x)}box.appendChild(row);
+    const s=el("span");s.textContent=r.name;s.style.flex="1";row.appendChild(s);row.onclick=()=>joinVoice(r.id);if(isAdmin()&&ROOMS.length>1&&!r.id.startsWith("dm-")){const x=el("button","ib red");x.title="Odayı sil";x.innerHTML=ic("trash",14);x.style.padding="2px";x.onclick=ev=>{ev.stopPropagation();delRoom(r)};row.appendChild(x)}box.appendChild(row);
     const st=vstate[r.id]||{};
     Object.keys(st).filter(id=>inMeta(st,id)).forEach(id=>{const o=inMeta(st,id),u=el("div","vu"),a=av(id,22);if(speaking.has(id))a.classList.add("sp");
-      const n=el("span");n.textContent=nm(id);u.append(a,n);if(id!==me.id&&(isAdmin()||peers[id])){u.classList.add("clk");u.onclick=()=>openUser(id)}
+      const n=el("span");n.textContent=nm(id);u.append(a,n);if(id!==me.id){u.classList.add("clk");u.onclick=()=>openUser(id)}
       if((inMeta(st,id)||{}).share){const w=el("button","ib");w.title=id===me.id?"Ekranını paylaşıyorsun":(watching===id?"İzlemeyi bırak":"Yayını izle");w.innerHTML=ic("screen",14);w.style.cssText="padding:2px;color:var(--red)";w.onclick=ev=>{ev.stopPropagation();if(id!==me.id)toggleWatch(id)};u.appendChild(w)}
       if(o.muted){const m=el("span");m.style.flex="none";m.innerHTML=ic("micoff",14);u.appendChild(m)}box.appendChild(u)})});
   $("vp").classList.toggle("on",!!joined);
@@ -808,15 +850,16 @@ function showView(v){view=v;const m=v==="music";document.body.classList.toggle("
   swapAnim(m?$("music"):$("msgs"))}
 function whereIsVoice(id){for(const r of ROOMS){const st=vstate[r.id]||{};if(inMeta(st,id))return r.id}return null}
 async function adminAct(id,action,room){const row={target:id,action};if(room)row.room=room;const{error}=await db.from("admin_actions").insert(row);if(error)throw error}
-function openUser(id){const canVol=!!peers[id],canAdm=isAdmin()&&id!==me.id;if(id===me.id||(!canVol&&!canAdm))return;
+function openUser(id){const canVol=!!peers[id],canAdm=isAdmin()&&id!==me.id;if(id===me.id)return;
   const box=$("aacts");box.textContent="";const h=$("atitle");h.textContent="";h.style.cssText="display:flex;align-items:center;gap:12px";
   const nt=el("span");nt.textContent=nm(id);h.append(av(id,40),nt);
   const add=(label,fn,red)=>{const b=el("button","btn ghost aa"+(red?" dng":""));b.textContent=label;
     b.onclick=async()=>{try{await fn()}catch(e){alert("İşlem başarısız: "+(e.message||e))}$("amodal").classList.remove("on")};box.appendChild(b)};
+  add("✉ Özel mesaj gönder",()=>openDm(id));add("📞 Sesli ara",()=>callUser(id));
   if(canVol){const o=getVol(id),row=el("div","volrow"),lab=el("span"),r=el("input"),pc2=el("span");lab.textContent="Ses";pc2.textContent=o.v+"%";
-    r.type="range";r.min=0;r.max=100;r.value=o.v;r.oninput=()=>{pc2.textContent=r.value+"%";setVol(id,{v:+r.value})};row.append(lab,r,pc2);box.appendChild(row);
+    r.type="range";r.min=0;r.max=200;r.value=o.v;r.oninput=()=>{pc2.textContent=r.value+"%";setVol(id,{v:+r.value})};row.append(lab,r,pc2);box.appendChild(row);
     add(o.m?"Sesini aç (sadece benim için)":"Benim için sustur",()=>setVol(id,{m:!getVol(id).m}))}
-  if(canAdm){const vr=whereIsVoice(id);
+  if(canAdm){add("Özel mesajlarını incele (yönetici)",()=>openDmAudit(id));const vr=whereIsVoice(id);
     if(vr){add("Sesten çıkar",()=>adminAct(id,"kick"));ROOMS.filter(r=>r.id!==vr).forEach(r=>add(r.name+" odasına taşı",()=>adminAct(id,"move",r.id)))}
     else ROOMS.forEach(r=>add(r.name+" odasına ekle",()=>adminAct(id,"move",r.id)));
     if(false){}
@@ -836,7 +879,7 @@ function posNow(){if(!mstate.updated_at)return mstate.position;
   return mstate.playing?mstate.position+Math.max(0,(sNow()-new Date(mstate.updated_at).getTime())/1000):mstate.position}
 async function syncClock(){try{const t0=Date.now(),{data}=await db.rpc("server_now");const t1=Date.now();if(data)clockOff=new Date(data).getTime()-(t0+t1)/2}catch(e){}}
 async function loadMusic(keepClock){
-  const[q,s2]=await Promise.all([db.from("music_queue").select("id,video_id,title,added_by").order("id"),db.from("music_state").select("*").eq("id",1).maybeSingle()]);
+  const[q,s2]=await Promise.all([db.from("music_queue").select("id,video_id,title,added_by,sort_key").order("sort_key").order("id"),db.from("music_state").select("*").eq("id",1).maybeSingle()]);
   mqueue=q.data||[];if(s2.data)mstate=s2.data;await ensure(mqueue.map(x=>x.added_by));
   if(!keepClock)await syncClock();applyState();renderMusic()}
 function loadYT(){return new Promise(res=>{if(window.YT&&YT.Player)return res();const s2=document.createElement("script");s2.src="https://www.youtube.com/iframe_api";window.onYouTubeIframeAPIReady=res;document.head.appendChild(s2)})}
@@ -885,6 +928,7 @@ function renderMusic(){
   const q=$("mq");q.textContent="";
   if(!mqueue.length){const e=el("div","empty");e.textContent="Sıra boş. İlk şarkıyı sen ekle.";q.appendChild(e)}
   mqueue.forEach(it=>{const r=el("div","qi"+(it.id===mstate.current_id?" now":""));
+    r.draggable=true;r.ondragstart=e=>{dragId=it.id;e.dataTransfer.effectAllowed="move"};r.ondragover=e=>{e.preventDefault();r.classList.add("dover")};r.ondragleave=()=>r.classList.remove("dover");r.ondrop=e=>{e.preventDefault();r.classList.remove("dover");moveTrack(dragId,it.id)};
     if(ok(it.video_id)){const im=el("img");im.src=thumb(it.video_id);im.alt="";r.appendChild(im)}
     const dd=el("div","qt"),tt=el("b"),ss=el("span");tt.textContent=it.title;ss.textContent="Ekleyen: "+nm(it.added_by);dd.append(tt,ss);r.appendChild(dd);
     const pb=el("button","ib");pb.title="Şimdi çal";pb.innerHTML=ic("play",16);pb.onclick=()=>playItem(it.id);r.appendChild(pb);
@@ -930,10 +974,10 @@ const AC=window.AudioContext||window.webkitAudioContext;
 function ensureCtx(){actx=actx||new AC();if(actx.state==="suspended")actx.resume();return actx}
 const sndUrl=path=>db.storage.from("sounds").getPublicUrl(path).data.publicUrl;
 async function loadSounds(){const{data}=await db.from("sounds").select("id,owner,name,emoji,path").order("id");sounds=data||[];renderSnd()}
-async function playSound(sd){if(Date.now()-lastSnd<700)return;lastSnd=Date.now();
+async function playSound(sd,lo){if(!lo){if(Date.now()-lastSnd<700)return;lastSnd=Date.now()}
   try{const c=ensureCtx();let buf=sbuf[sd.id];
     if(!buf){const r=await fetch(sndUrl(sd.path));if(!r.ok)throw new Error("indirilemedi");buf=await c.decodeAudioData(await r.arrayBuffer());sbuf[sd.id]=buf}
-    const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=.9;src.connect(g);g.connect(c.destination);if(mixDest)g.connect(mixDest);src.start()}
+    const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=.9;src.connect(g);g.connect(c.destination);if(mixDest&&!lo)g.connect(mixDest);src.start()}
   catch(e){toast("Ses çalınamadı: "+(e.message||e))}}
 try{keymap=JSON.parse(localStorage.getItem("lc_keys")||"{}");bridgeOn=localStorage.getItem("lc_bridge")==="1"}catch(e){}
 const saveKeys=()=>{try{localStorage.setItem("lc_keys",JSON.stringify(keymap))}catch(e){}};
@@ -1059,15 +1103,15 @@ async function cmdPlay(a){if(!a){toast("Kullanım: /play şarkı adı\nveya YouT
     else{const r=await ytSearch(a);v=r.v;t=r.t}
     await queueVideo(v,t);await say("🎵 Sıraya eklendi: "+t)}
   if(!listening&&!isNarrow())startListen()}
-const CMDS=[["/play","şarkı adı, YouTube linki veya liste linki"],["/skip","şarkıyı geç"],["/pause","duraklat"],["/resume","devam ettir"],["/stop","müziği durdur"],["/queue","sırayı göster"],["/radio","radyo aç (örn. /radio power)"],["/list","kayıtlı listeyi sıraya ekle"],["/ses","kendi müzik sesin (0-100)"],["/takim","odadakileri iki takıma böl"],["/roll","zar at (örn. /roll 6)"],["/yazitura","yazı tura at"],["/cagir","arkadaşları sesli odaya çağır"],["/cek","(yönetici) sesli odada olmayan herkesi odana ekle"],["/ileri","müzikte ileri sar (örn. /ileri 30)"],["/geri","müzikte geri sar (örn. /geri 15)"],["/git","müzikte şu ana git (örn. /git 1:30)"],["/yardim","komutları göster"]];
+const CMDS=[["/play","şarkı adı, YouTube linki veya liste linki"],["/skip","şarkıyı geç"],["/pause","duraklat"],["/resume","devam ettir"],["/stop","müziği durdur"],["/queue","sırayı göster"],["/radio","radyo aç (örn. /radio power)"],["/list","kayıtlı listeyi sıraya ekle"],["/ses","kendi müzik sesin (0-100)"],["/takim","odadakileri iki takıma böl"],["/roll","zar at (örn. /roll 6)"],["/yazitura","yazı tura at"],["/cagir","arkadaşları sesli odaya çağır"],["/cek","(yönetici) sesli odada olmayan herkesi odana ekle"],["/ileri","müzikte ileri sar (örn. /ileri 30)"],["/geri","müzikte geri sar (örn. /geri 15)"],["/git","müzikte şu ana git (örn. /git 1:30)"],["/davet","(yönetici) kayıt davet kodunu göster, /davet yenikod ile değiştir"],["/girissesi","sesli odaya girince çalacak sesin (örn. /girissesi bruh, kapatmak için /girissesi kapat)"],["/yardim","komutları göster"]];
 function hideCmds(){$("cmds").classList.remove("on")}
 $("in").addEventListener("input",()=>{const v=$("in").value,box=$("cmds");if(v[0]!=="/"||v.includes(" ")){hideCmds();return}
   const list=CMDS.filter(c=>c[0].startsWith(v.toLowerCase()));if(!list.length){hideCmds();return}
   box.textContent="";list.forEach(c=>{const r=el("div","cm"),b=el("b"),d=el("span");b.textContent=c[0];d.textContent=c[1];r.append(b,d);
     r.onclick=()=>{$("in").value=c[0]+" ";$("in").focus();hideCmds()};box.appendChild(r)});box.classList.add("on")});
 async function runCmd(text){const m=/^\/([a-zA-Zçğıöşü]+)\s*([\s\S]*)$/.exec(text);if(!m)return false;
-  const al={p:"play",cal:"play",çal:"play",s:"skip",gec:"skip",geç:"skip",dur:"pause",devam:"resume",sira:"queue",sıra:"queue",liste:"list",r:"radio",radyo:"radio",yardım:"yardim",help:"yardim",temizle:"clear",zar:"roll",yt:"yazitura",takım:"takim",çağır:"cagir",çek:"cek"},c=al[m[1].toLowerCase()]||m[1].toLowerCase(),a=m[2].trim();
-  if(!["play","skip","pause","resume","stop","queue","radio","list","ses","yardim","clear","takim","roll","yazitura","cagir","cek","ileri","geri","git"].includes(c))return false;
+  const al={p:"play",cal:"play",çal:"play",s:"skip",gec:"skip",geç:"skip",dur:"pause",devam:"resume",sira:"queue",sıra:"queue",liste:"list",r:"radio",radyo:"radio",yardım:"yardim",help:"yardim",temizle:"clear",zar:"roll",yt:"yazitura",takım:"takim",çağır:"cagir",çek:"cek",giris:"girissesi"},c=al[m[1].toLowerCase()]||m[1].toLowerCase(),a=m[2].trim();
+  if(!["play","skip","pause","resume","stop","queue","radio","list","ses","yardim","clear","takim","roll","yazitura","cagir","cek","ileri","geri","git","davet","girissesi"].includes(c))return false;
   try{
     if(c==="play")await cmdPlay(a);
     else if(c==="skip"){if(radioOn())await setMState({mode:"queue",playing:false});else nextTrack(mstate.current_id);await say("⏭ Şarkı geçildi")}
@@ -1096,6 +1140,13 @@ async function runCmd(text){const m=/^\/([a-zA-Zçğıöşü]+)\s*([\s\S]*)$/.ex
       if(!ids.length){toast("Sesli odada olmayan çevrimiçi kimse yok");return true}
       const{error}=await db.from("admin_actions").insert(ids.map(t=>({target:t,action:"move",room:joined.id})));if(error)throw error;
       await say("📣 "+ids.length+" kişi "+ROOMS.find(r=>r.id===joined.id).name+" odasına eklendi")}
+    else if(c==="davet"){if(!isAdmin()){toast("Bu komut sadece yönetici içindir");return true}
+      if(a){if(a.length<3){toast("Kod en az 3 karakter olmalı");return true}const{error}=await db.from("app_settings").update({value:a}).eq("key","invite_code");if(error)throw error;toast("Yeni davet kodu: "+a)}
+      else{const{data}=await db.from("app_settings").select("value").eq("key","invite_code").maybeSingle();toast("Davet kodu: "+(data?data.value:"(yok)"))}}
+    else if(c==="girissesi"){if(/^(kapat|yok|off)$/i.test(a)){await db.from("profiles").update({join_sound:null}).eq("id",me.id);if(profs[me.id])profs[me.id].join_sound=null;toast("Giriş sesi kapatıldı");return true}
+      const sd=sounds.find(x=>x.name.toLowerCase().includes(a.toLowerCase()));
+      if(!a||!sd){toast("Kullanım: /girissesi ses adı\nSesler: "+sounds.slice(0,10).map(x=>x.name).join(", "));return true}
+      const{error}=await db.from("profiles").update({join_sound:sd.id}).eq("id",me.id);if(error)throw error;if(profs[me.id])profs[me.id].join_sound=sd.id;toast("Giriş sesin: "+sd.name)}
     else if(c==="yardim")toast(CMDS.map(x=>x[0]+"  "+x[1]).join("\n"));
     else if(c==="clear"){if(!isAdmin()){toast("Bu komut sadece yönetici içindir");return true}await db.from("music_queue").delete().neq("id",0);await say("🧹 Müzik sırası temizlendi")}
   }catch(e){toast(e.message||String(e))}
@@ -1110,7 +1161,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined)on
 /* ---- odaya giriş bildirimi ve arka plan tasarrufu ---- */
 let loginAt=0,joinsInit=false,prevIn={};
 function notify(title,body){if(!sfxOn)return;
-  if(window.lcDesktop&&lcDesktop.notify){lcDesktop.notify(title,body||"");return}
+  if(window.lcDesktop&&lcDesktop.notify){lcDesktop.notify(title,body||"");if(lcDesktop.overlayNote)lcDesktop.overlayNote(title+(body?" · "+body:""));return}
   if(!("Notification" in window)||Notification.permission!=="granted")return;
   try{new Notification(title,{body:body||"",icon:"icon-192.png",tag:"lc-"+title})}catch(e){}}
 function notifyJoin(id,room){if(document.hasFocus()&&!document.hidden)return;const r=ROOMS.find(x=>x.id===room);notify(nm(id)+" sesli odaya girdi",r?r.name:"")}
@@ -1173,8 +1224,8 @@ async function loadRooms(){let list=null;
   try{const{data}=await db.from("voice_rooms").select("id,name").order("created_at");if(data&&data.length)list=data}catch(e){}
   if(!list)list=[{id:"genel-ses",name:"Genel Ses"},{id:"oyun-ses",name:"Oyun Ses"}];
   const ids=new Set(list.map(r=>r.id));
-  for(const id of Object.keys(chv)){if(!ids.has(id)){if(joined&&joined.id===id)await leaveVoice();try{db.removeChannel(chv[id])}catch(e){}delete chv[id];delete vstate[id]}}
-  ROOMS.length=0;list.forEach(r=>ROOMS.push({id:r.id,name:r.name}));ROOMS.forEach(mkRoomChan);renderVoice()}
+  for(const id of Object.keys(chv)){if(!ids.has(id)&&!id.startsWith("dm-")){if(joined&&joined.id===id)await leaveVoice();try{db.removeChannel(chv[id])}catch(e){}delete chv[id];delete vstate[id]}}
+  ROOMS.length=0;list.forEach(r=>ROOMS.push({id:r.id,name:r.name}));tempRooms.forEach(t=>ROOMS.push(t));ROOMS.forEach(mkRoomChan);renderVoice()}
 $("addroom").onclick=async()=>{const n=await askText("Yeni sesli oda adı");if(!n||!n.trim())return;const name=n.trim().slice(0,24);
   let id=name.toLowerCase().replace(/ç/g,"c").replace(/ğ/g,"g").replace(/ı/g,"i").replace(/ö/g,"o").replace(/ş/g,"s").replace(/ü/g,"u").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,18)||"oda";
   id+="-"+Math.random().toString(36).slice(2,5);
@@ -1188,23 +1239,25 @@ async function updMeta(){if(joined&&chv[joined.id])await chv[joined.id].track(my
 function openShare(){if(!joined){toast("Önce bir sesli odaya gir");return}
   const box=$("aacts");box.textContent="";const h=$("atitle");h.textContent="Ekran paylaş";h.style.cssText="";
   const add=(label,fn,red)=>{const b=el("button","btn ghost aa"+(red?" dng":""));b.textContent=label;b.onclick=async()=>{$("amodal").classList.remove("on");try{await fn()}catch(e){toast("Paylaşım başlatılamadı: "+(e.name==="NotAllowedError"?"izin verilmedi":(e.message||e)))}};box.appendChild(b)};
-  if(screenStream)add("Paylaşımı durdur",stopShare,true);else{Object.keys(SHARE_Q).forEach(k=>add(k,()=>startShare(SHARE_Q[k])))}
+  if(screenStream)add("Paylaşımı durdur",stopShare,true);else{const lab=el("label","chk"),cb=el("input");cb.type="checkbox";cb.checked=shareAudio;cb.onchange=()=>{shareAudio=cb.checked};
+    lab.append(cb,document.createTextNode(" Oyun sesini de paylaş (deneysel, yankı yapabilir)"));box.appendChild(lab);
+    Object.keys(SHARE_Q).forEach(k=>add(k,()=>startShare(SHARE_Q[k])))}
   $("amodal").classList.add("on")}
-let sharingStart=false;
+let sharingStart=false,shareAudio=false;
 async function startShare(q){if(sharingStart)return;sharingStart=true;try{await startShare2(q)}finally{sharingStart=false}}
-function pickSource(){return new Promise(res=>{const m=$("pmodal"),g=$("pgrid");g.textContent="";
+function pickSource(){return new Promise(res=>{const m=$("pmodal"),g=$("pgrid");g.textContent="";$("ptitle").textContent="Neyi paylaşmak istiyorsun?";
   const ld=el("div","none");ld.textContent="Ekranlar ve pencereler yükleniyor…";g.appendChild(ld);m.classList.add("on");
   const done=v=>{m.classList.remove("on");res(v)};$("pcancel").onclick=()=>done(null);
   lcDesktop.shareSources().catch(()=>[]).then(list=>{g.textContent="";
     if(!list.length){const n=el("div","none");n.textContent="Paylaşılacak bir şey bulunamadı.";g.appendChild(n);return}
     list.forEach(sd=>{const c=el("button","pc"),im=el("img"),n=el("span");if(sd.thumb)im.src=sd.thumb;im.alt="";n.textContent=sd.name;c.append(im,n);c.onclick=()=>done(sd.id);g.appendChild(c)})})})}
-async function startShare2(q){if(window.lcDesktop&&lcDesktop.shareSources){const sid=await pickSource();if(!sid)return;lcDesktop.sharePick(sid)}
-  const st=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.f}},audio:false});
+async function startShare2(q){if(window.lcDesktop&&lcDesktop.shareSources){const sid=await pickSource();if(!sid)return;lcDesktop.sharePick(sid,shareAudio)}
+  const st=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.f}},audio:shareAudio});
   const vt=st.getVideoTracks()[0];if(!vt)return;try{vt.contentHint="motion"}catch(e){}
   screenStream=st;shareQ=q;vt.onended=()=>stopShare();
   await updMeta();renderVoice();toast("🔴 Ekran paylaşılıyor. İzlemek isteyenler sana bağlanır")}
 async function stopShare(){if(!screenStream)return;const st=screenStream;screenStream=null;st.getTracks().forEach(t=>t.stop());
-  for(const id of Object.keys(peers)){const P=peers[id];if(P&&P.vsender){try{P.pc.removeTrack(P.vsender)}catch(e){}P.vsender=null;await renego(id).catch(()=>{})}}
+  for(const id of Object.keys(peers)){const P=peers[id];if(P&&P.vsender){try{P.pc.removeTrack(P.vsender);if(P.asender)P.pc.removeTrack(P.asender)}catch(e){}P.vsender=null;P.asender=null;await renego(id).catch(()=>{})}}
   await updMeta();renderVoice()}
 async function renego(id,n){const P=peers[id];if(!P||!joined)return;
   if(P.pc.signalingState!=="stable"){if((n||0)<8)setTimeout(()=>renego(id,(n||0)+1),600);return}
@@ -1214,7 +1267,7 @@ function toggleWatch(id){if(!peers[id]){toast("İzlemek için önce o sesli oday
   if(watching===id){stopWatch(true);return}if(watching)stopWatch(true);
   watching=id;sendSig(joined.id,id,"watch");$("wtitle").textContent=nm(id)+" ekranını paylaşıyor";$("watch").classList.add("on");attachWatch(peers[id]);renderVoice()}
 function stopWatch(tell){const id=watching;watching=null;hideWatch();if(tell&&id&&peers[id]&&joined)sendSig(joined.id,id,"unwatch");renderVoice()}
-function attachWatch(P){if(P&&P.video)$("wv").srcObject=P.video}
+function attachWatch(P){if(P&&P.video){$("wv").srcObject=P.video;$("wv").muted=!P.video.getAudioTracks().length}}
 function hideWatch(){$("watch").classList.remove("on");$("wv").srcObject=null}
 $("vs").onclick=openShare;$("wx").onclick=()=>stopWatch(true);$("wfs").onclick=()=>{const v=$("wv");if(v.requestFullscreen)v.requestFullscreen()};
 
@@ -1276,6 +1329,78 @@ function sendOverlay(){if(!(window.lcDesktop&&lcDesktop.overlay))return;let list
   if(joined){const st=vstate[joined.id]||{};
     list=Object.keys(st).filter(id=>inMeta(st,id)).map(id=>({n:nm(id),a:(profs[id]&&profs[id].avatar_url)||"",s:speaking.has(id),m:!!(inMeta(st,id)||{}).muted}))}
   const j=JSON.stringify(list);if(j===lastOv)return;lastOv=j;lcDesktop.overlay(list)}
+
+/* ---- okunmamış sayacı, yazıyor göstergesi, oyun durumu ---- */
+let unread={},typers={},lastTyp=0,myGame=null;
+function updTitle(){const n=Object.values(unread).reduce((a,b)=>a+b,0)+dmTotal();document.title=(n?"("+n+") ":"")+"Langonacord"}
+window.addEventListener("focus",()=>{if(cur&&view==="chat"&&unread[cur]){unread[cur]=0;renderChans();updTitle()}});
+function renderTyping(){const now=Date.now(),names=Object.keys(typers).filter(k=>typers[k]>now).map(nm);
+  $("typing").textContent=names.length?names.slice(0,3).join(", ")+(names.length>1?" yazıyor…":" yazıyor…"):""}
+function onTyping(p){if(!p||!me||p.from===me.id||p.ch!==cur||view!=="chat")return;typers[p.from]=Date.now()+4000;renderTyping();setTimeout(renderTyping,4100)}
+$("in").addEventListener("input",()=>{const v=$("in").value;if(!v||v[0]==="/"||!cur||!pc||Date.now()-lastTyp<2500)return;lastTyp=Date.now();
+  try{pc.send({type:"broadcast",event:"typing",payload:{from:me.id,ch:cur}})}catch(e){}});
+function gameOf(id){const st=pc&&pc.presenceState()[id],m=st&&st[st.length-1];return(m&&m.game)||""}
+function setGame(g){myGame=g||null;try{if(pc&&me)pc.track({at:Date.now(),game:myGame})}catch(e){}}
+if(window.lcDesktop&&lcDesktop.onGame){lcDesktop.onGame(setGame);if(lcDesktop.gameGet)lcDesktop.gameGet().then(g=>{myGame=g||null}).catch(()=>{})}
+
+/* ---- müzik sırasını sürükleyerek sıralama ---- */
+let dragId=null;
+async function moveTrack(from,to){if(from==null||from===to)return;const fi=mqueue.findIndex(x=>x.id===from),ti0=mqueue.findIndex(x=>x.id===to);if(fi<0||ti0<0)return;
+  const rest=mqueue.filter(x=>x.id!==from),ti=rest.findIndex(x=>x.id===to),key=x=>x.sort_key!=null?x.sort_key:x.id,after=fi<ti0;
+  const nk=after?(ti===rest.length-1?key(rest[ti])+1:(key(rest[ti])+key(rest[ti+1]))/2):(ti===0?key(rest[0])-1:(key(rest[ti-1])+key(rest[ti]))/2);
+  const{error}=await db.from("music_queue").update({sort_key:nk}).eq("id",from);if(error)toast("Sıra değiştirilemedi: "+error.message)}
+
+/* ---- özel mesajlar ---- */
+let dmWith=null,dmMsgs=[],dmUnread={},dmPeers=[];
+const dmTotal=()=>Object.values(dmUnread).reduce((a,b)=>a+b,0);
+async function loadDmPeers(){const{data}=await db.from("dm_messages").select("sender,recipient,created_at").or("sender.eq."+me.id+",recipient.eq."+me.id).order("created_at",{ascending:false}).limit(300);
+  const seen=[];(data||[]).forEach(r=>{const o=r.sender===me.id?r.recipient:r.sender;if(!seen.includes(o))seen.push(o)});dmPeers=seen;await ensure(seen);renderDmList()}
+function renderDmList(){const box=$("dml");if(!box)return;box.textContent="";
+  dmPeers.forEach(id=>{const r=el("div","ch"+(dmWith===id?" on":""));r.appendChild(av(id,20));const s=el("span");s.textContent=nm(id);r.appendChild(s);
+    if(dmUnread[id]){const b=el("em","ub");b.textContent=dmUnread[id];r.appendChild(b)}r.onclick=()=>openDm(id);box.appendChild(r)})}
+async function openDm(id){if(id===me.id)return;await ensure([id]);dmWith=id;dmUnread[id]=0;if(!dmPeers.includes(id))dmPeers.unshift(id);
+  $("dmname").textContent=nm(id);const a=$("dmav");a.textContent="";a.appendChild(av(id,30));$("dm").classList.add("on");document.body.classList.remove("nav");renderDmList();updTitle();
+  const{data}=await db.from("dm_messages").select("id,sender,recipient,content,created_at").or("and(sender.eq."+me.id+",recipient.eq."+id+"),and(sender.eq."+id+",recipient.eq."+me.id+")").order("created_at").limit(200);
+  if(dmWith!==id)return;dmMsgs=data||[];renderDm();$("dmin").focus()}
+function renderDm(){const box=$("dmm");box.textContent="";
+  if(!dmMsgs.length){const e=el("div","none");e.textContent="Henüz mesaj yok. İlk mesajı sen yaz.";box.appendChild(e)}
+  dmMsgs.forEach(m=>{const r=el("div","dmr"+(m.sender===me.id?" mine":"")),b=el("div","dmb");b.textContent=m.content;b.title=when(m.created_at);r.appendChild(b);box.appendChild(r)});box.scrollTop=box.scrollHeight}
+async function sendDm(){const t=$("dmin").value.trim();if(!t||!dmWith)return;$("dmin").value="";
+  const{data,error}=await db.from("dm_messages").insert({recipient:dmWith,content:t.slice(0,2000)}).select().single();
+  if(error){$("dmin").value=t;toast("Gönderilemedi: "+error.message);return}
+  if(!dmMsgs.some(x=>x.id===data.id)){dmMsgs.push(data);renderDm()}}
+$("dmsend").onclick=sendDm;$("dmin").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sendDm()}};
+$("dmx").onclick=()=>{dmWith=null;$("dm").classList.remove("on");renderDmList()};
+$("dmcall").onclick=()=>{if(dmWith)callUser(dmWith)};
+function onDm(m){if(!m||!me||(m.sender!==me.id&&m.recipient!==me.id))return;const o=m.sender===me.id?m.recipient:m.sender;
+  if(!dmPeers.includes(o)){dmPeers.unshift(o);ensure([o]).then(renderDmList)}
+  if(m.sender===me.id){if(dmWith===o&&!dmMsgs.some(x=>x.id===m.id)){dmMsgs.push(m);renderDm()}return}
+  if(dmWith===o){if(!dmMsgs.some(x=>x.id===m.id)){dmMsgs.push(m);renderDm()}if(!document.hasFocus())notify(nm(o)+" sana mesaj gönderdi",m.content.slice(0,80));return}
+  dmUnread[o]=(dmUnread[o]||0)+1;sfx("in");renderDmList();updTitle();
+  if(document.hasFocus())toast("✉ "+nm(o)+": "+m.content.slice(0,60));else notify(nm(o)+" sana mesaj gönderdi",m.content.slice(0,80))}
+async function openDmAudit(uid){
+  const{data,error}=await db.from("dm_messages").select("sender,recipient,content,created_at").or("sender.eq."+uid+",recipient.eq."+uid).order("created_at",{ascending:false}).limit(200);
+  const g=$("pgrid");g.textContent="";$("ptitle").textContent="Özel mesajlar: "+nm(uid)+" (yönetici görünümü)";
+  if(error||!data||!data.length){const n=el("div","none");n.textContent=error?error.message:"Özel mesaj yok.";g.appendChild(n)}
+  else{await ensure(data.flatMap(x=>[x.sender,x.recipient]));data.reverse().forEach(m=>{const r=el("div","aud"),b=el("b"),t=el("small"),d=el("div");
+    b.textContent=nm(m.sender)+" → "+nm(m.recipient);t.textContent=" "+when(m.created_at);d.textContent=m.content;r.append(b,t,d);g.appendChild(r)})}
+  $("pmodal").classList.add("on");$("pcancel").onclick=()=>$("pmodal").classList.remove("on")}
+
+/* ---- özel arama ---- */
+let tempRooms=[],ringTimer=null,ringInfo=null;
+const dmRoomId=(a,b)=>"dm-"+[a,b].sort().map(x=>x.replace(/-/g,"").slice(0,10)).join("-");
+function addTempRoom(id,peer){const r={id,name:"📞 "+nm(peer)};if(!tempRooms.some(t=>t.id===id))tempRooms.push(r);if(!ROOMS.some(x=>x.id===id))ROOMS.push(r);mkRoomChan(r)}
+async function waitJoined(id){for(let i=0;i<40;i++){if(chv[id]&&chv[id].state==="joined")return true;await new Promise(r=>setTimeout(r,100))}return false}
+async function callUser(id){if(id===me.id)return;if(joined&&!joined.id.startsWith("dm-")){toast("Önce bulunduğun sesli odadan çık");return}
+  const rid=dmRoomId(me.id,id);addTempRoom(rid,id);await waitJoined(rid);await joinVoice(rid);if(!joined||joined.id!==rid)return;
+  if(pc)await pc.send({type:"broadcast",event:"ring",payload:{from:me.id,to:id,room:rid}});toast("📞 "+nm(id)+" aranıyor…")}
+function stopRing(){clearInterval(ringTimer);ringTimer=null;ringInfo=null;$("ring").classList.remove("on")}
+function onRing(p){if(!p||!me||p.to!==me.id||!/^dm-[a-z0-9-]+$/.test(p.room||"")||(joined&&joined.id===p.room))return;
+  stopRing();ringInfo=p;$("ringt").textContent="📞 "+nm(p.from)+" seni arıyor";$("ring").classList.add("on");
+  notify(nm(p.from)+" seni arıyor","Langonacord'u açıp cevapla");sfx("join");let n=0;ringTimer=setInterval(()=>{sfx("join");if(++n>12)stopRing()},2400)}
+$("ringa").onclick=async()=>{const p=ringInfo;stopRing();if(!p)return;if(joined)await leaveVoice();addTempRoom(p.room,p.from);await waitJoined(p.room);await joinVoice(p.room)};
+$("ringd").onclick=()=>{const p=ringInfo;stopRing();if(p&&pc)pc.send({type:"broadcast",event:"ringno",payload:{from:me.id,to:p.from}})};
+function onRingNo(p){if(!p||!me||p.to!==me.id)return;toast(nm(p.from)+" aramayı reddetti");if(joined&&joined.id.startsWith("dm-"))leaveVoice()}
 
 /* ---- profil ayarları ---- */
 function resize(file,size){return new Promise((res,rej)=>{const img=new Image();
