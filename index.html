@@ -416,6 +416,8 @@ body.idle .av.sp{animation-play-state:running!important}
 #ring{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:rgba(30,26,54,.97);border:1px solid rgba(255,191,107,.5);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #ring.on{display:flex;animation:toast .45s var(--spring)}
 @media(max-width:640px){#dm{right:0;bottom:0;width:100%;max-width:100%;border-radius:18px 18px 0 0}}
+.bub a,.dmb a{color:#c9b3ff;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.grp.mine .bub a,.dmr.mine .dmb a{color:#ffe1b3}
 </style>
 </head>
 <body>
@@ -691,7 +693,7 @@ function render(){
     const row=el("div","b1"),bub=el("div","bub");if(fresh.has(m.id))bub.classList.add("pop");
     if(m.image_url&&/^https:\/\//.test(m.image_url)){const im=el("img","pic");im.src=m.image_url;im.alt="Paylaşılan resim";im.loading="lazy";
       im.onclick=()=>lightbox(m.image_url);im.onload=()=>{if(atEnd)box.scrollTop=box.scrollHeight};bub.appendChild(im);bub.classList.add("hasimg")}
-    if(m.content){const p=el("p");p.textContent=m.content;bub.appendChild(p)}
+    if(m.content){const p=el("p");p.appendChild(linkify(m.content));bub.appendChild(p)}
     row.appendChild(bub);
     if(mine||isAdmin()){const d=el("button","ib red del");d.title="Mesajı sil";d.innerHTML=ic("trash",15);
       d.onclick=async()=>{const{error}=await db.from("messages").delete().eq("id",m.id);if(error)alert("Silinemedi: "+error.message);else{msgs=msgs.filter(x=>x.id!==m.id);render()}};
@@ -1364,7 +1366,7 @@ async function openDm(id){if(id===me.id)return;await ensure([id]);dmWith=id;dmUn
   if(dmWith!==id)return;dmMsgs=data||[];renderDm();$("dmin").focus()}
 function renderDm(){const box=$("dmm");box.textContent="";
   if(!dmMsgs.length){const e=el("div","none");e.textContent="Henüz mesaj yok. İlk mesajı sen yaz.";box.appendChild(e)}
-  dmMsgs.forEach(m=>{const r=el("div","dmr"+(m.sender===me.id?" mine":"")),b=el("div","dmb");b.textContent=m.content;b.title=when(m.created_at);r.appendChild(b);box.appendChild(r)});box.scrollTop=box.scrollHeight}
+  dmMsgs.forEach(m=>{const r=el("div","dmr"+(m.sender===me.id?" mine":"")),b=el("div","dmb");b.appendChild(linkify(m.content));b.title=when(m.created_at);r.appendChild(b);box.appendChild(r)});box.scrollTop=box.scrollHeight}
 async function sendDm(){const t=$("dmin").value.trim();if(!t||!dmWith)return;$("dmin").value="";
   const{data,error}=await db.from("dm_messages").insert({recipient:dmWith,content:t.slice(0,2000)}).select().single();
   if(error){$("dmin").value=t;toast("Gönderilemedi: "+error.message);return}
@@ -1401,6 +1403,16 @@ function onRing(p){if(!p||!me||p.to!==me.id||!/^dm-[a-z0-9-]+$/.test(p.room||"")
 $("ringa").onclick=async()=>{const p=ringInfo;stopRing();if(!p)return;if(joined)await leaveVoice();addTempRoom(p.room,p.from);await waitJoined(p.room);await joinVoice(p.room)};
 $("ringd").onclick=()=>{const p=ringInfo;stopRing();if(p&&pc)pc.send({type:"broadcast",event:"ringno",payload:{from:me.id,to:p.from}})};
 function onRingNo(p){if(!p||!me||p.to!==me.id)return;toast(nm(p.from)+" aramayı reddetti");if(joined&&joined.id.startsWith("dm-"))leaveVoice()}
+
+/* ---- mesajlardaki bağlantıları tıklanabilir yap ---- */
+function linkify(text){const f=document.createDocumentFragment(),re=/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;let last=0,m;
+  while((m=re.exec(text))){let u=m[0],tail="";const t=u.match(/[.,;:!?)\]}'"]+$/);if(t){tail=t[0];u=u.slice(0,-tail.length)}
+    if(m.index>last)f.appendChild(document.createTextNode(text.slice(last,m.index)));
+    const href=/^www\./i.test(u)?"https://"+u:u;
+    if(/^https?:\/\/[^\s]+\.[^\s]+/i.test(href)){const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=u;f.appendChild(a)}
+    else f.appendChild(document.createTextNode(u));
+    if(tail)f.appendChild(document.createTextNode(tail));last=m.index+m[0].length}
+  if(last<text.length)f.appendChild(document.createTextNode(text.slice(last)));return f}
 
 /* ---- profil ayarları ---- */
 function resize(file,size){return new Promise((res,rej)=>{const img=new Image();
